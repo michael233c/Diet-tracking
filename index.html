@@ -1,0 +1,2446 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RehabFit 532 — 复健双练与饮食打卡</title>
+  <!-- Google Fonts: Inter & Noto Sans SC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '"Noto Sans SC"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <!-- Chart.js for Weight & 7-Day Moving Average Visualization -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 min-h-screen overflow-x-hidden pb-24 md:pb-10">
+
+  <!-- ==================== TOP HEADER & GLOBAL DATE BAR ==================== -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <!-- Brand & Sync Status -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-sky-500 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+            <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base font-bold tracking-tight text-white leading-tight">RehabFit 532</h1>
+            <p class="text-[11px] text-slate-400">复健双练 &amp; 2100 kcal 追踪</p>
+          </div>
+        </div>
+        <!-- Sync Status Pill (Mobile right) -->
+        <div id="sync-badge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-[11px] text-slate-400 md:hidden">
+          <span id="sync-dot-mobile" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="sync-text-mobile">连接中...</span>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-900/90 p-1 rounded-2xl border border-slate-800">
+        <button data-nav="today" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5">
+          <span>今日日程</span>
+          <span class="text-[10px] opacity-70">Today</span>
+        </button>
+        <button data-nav="workout" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5">
+          <span>训练记录</span>
+          <span class="text-[10px] opacity-70">Workout</span>
+        </button>
+        <button data-nav="diet" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5">
+          <span>饮食打卡</span>
+          <span class="text-[10px] opacity-70">Diet</span>
+        </button>
+        <button data-nav="progress" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5">
+          <span>进度趋势</span>
+          <span class="text-[10px] opacity-70">Trends</span>
+        </button>
+      </nav>
+
+      <!-- Global Date Picker & Desktop Sync -->
+      <div class="flex items-center justify-between md:justify-end gap-2">
+        <div class="flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1 w-full md:w-auto justify-between">
+          <button id="prev-date-btn" aria-label="Previous day" class="p-2 rounded-lg hover:bg-slate-800 text-slate-300 active:scale-95 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
+          </button>
+          <div class="flex items-center gap-2 px-1">
+            <input id="global-date-input" type="date" class="bg-transparent text-xs sm:text-sm font-semibold text-white focus:outline-none cursor-pointer [color-scheme:dark]" />
+            <button id="jump-today-btn" class="text-[11px] font-medium px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 transition">今天</button>
+          </div>
+          <button id="next-date-btn" aria-label="Next day" class="p-2 rounded-lg hover:bg-slate-800 text-slate-300 active:scale-95 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+          </button>
+        </div>
+        <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px] text-slate-400 shrink-0">
+          <span id="sync-dot-desktop" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="sync-text-desktop">同步中</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="max-w-5xl mx-auto px-4 pt-5 space-y-5">
+
+    <!-- ================================================================ -->
+    <!-- VIEW 1: 今日日程 (TODAY / DASHBOARD)                              -->
+    <!-- ================================================================ -->
+    <section id="view-today" class="view-section space-y-5">
+      <!-- Top Grid: Macro Summary + Morning Weight Logger -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Daily Calorie & 532 Macro Summary Card -->
+        <div class="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl shadow-black/20">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-white">每日热量与 532 营养素</h2>
+              <p class="text-xs text-slate-400">Daily Calories &amp; 50/30/20 Macros (Target 2100 kcal)</p>
+            </div>
+            <button data-jump="diet" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 transition">去打卡 / Log Diet</button>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-center gap-6">
+            <!-- SVG Radial Ring for Calories -->
+            <div class="relative w-36 h-36 shrink-0 flex items-center justify-center">
+              <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="currentColor" stroke-width="10" class="text-slate-800" />
+                <circle id="dash-kcal-ring" cx="60" cy="60" r="50" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" class="text-emerald-400 transition-all duration-500" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span id="dash-kcal-eaten" class="text-2xl font-extrabold text-white tracking-tight">0</span>
+                <span class="text-[11px] text-slate-400">/ 2100 kcal</span>
+                <span id="dash-kcal-remain" class="text-[10px] font-medium text-emerald-400 mt-0.5">剩 2100</span>
+              </div>
+            </div>
+
+            <!-- 532 Macro Progress Bars -->
+            <div class="w-full space-y-3.5">
+              <!-- Carbs 50% -->
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-semibold text-amber-300">碳水 Carbs <span class="text-slate-400 font-normal">(50%)</span></span>
+                  <span class="text-slate-200 font-mono"><span id="dash-carb-val">0</span> / 262.5 g</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="dash-carb-bar" class="h-full bg-amber-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+              <!-- Protein 30% -->
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-semibold text-sky-400">蛋白质 Protein <span class="text-slate-400 font-normal">(30%)</span></span>
+                  <span class="text-slate-200 font-mono"><span id="dash-prot-val">0</span> / 157.5 g</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="dash-prot-bar" class="h-full bg-sky-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+              <!-- Fat 20% -->
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-semibold text-rose-400">脂肪 Fat <span class="text-slate-400 font-normal">(20%)</span></span>
+                  <span class="text-slate-200 font-mono"><span id="dash-fat-val">0</span> / 46.7 g</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="dash-fat-bar" class="h-full bg-rose-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Morning Weight Logger -->
+        <div class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl shadow-black/20 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h2 class="text-base font-bold text-white">晨起空腹体重 / Morning Weight</h2>
+                <p class="text-xs text-slate-400">24岁 · 174cm · 目标稳步减脂 0.5 kg/周</p>
+              </div>
+              <span class="px-2 py-1 rounded-lg bg-sky-500/15 text-sky-400 text-xs font-semibold">kg</span>
+            </div>
+
+            <div class="flex items-center gap-2 mb-3">
+              <input id="dash-weight-input" type="number" step="0.1" min="40" max="180" placeholder="例如 86.0" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:border-sky-400" />
+              <button id="btn-save-weight" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm active:scale-95 transition">记录 / Save</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 mb-3">
+              <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                <div class="text-[11px] text-slate-400">今日体重 / Today</div>
+                <div id="dash-weight-today" class="text-lg font-extrabold text-white mt-0.5">-- kg</div>
+              </div>
+              <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                <div class="text-[11px] text-slate-400">7日均值 / 7-Day Avg</div>
+                <div id="dash-weight-avg" class="text-lg font-extrabold text-sky-400 mt-0.5">-- kg</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-200/90 leading-relaxed">
+            <svg class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/></svg>
+            <span>村驴腌料含钠较高易造成 0.5–1.5 kg 单日储水波动，请看 <strong>7 日滚动均值</strong>判断真实减脂进度。</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Second Row: Two-a-Day Timeline + Today's Split Switcher & Water Card -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Two-a-Day Timeline Checklist -->
+        <div class="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl shadow-black/20">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-white">今日双练日程清单</h2>
+              <p class="text-xs text-slate-400">Two-a-Day Routine Timeline (早空腹爬坡 + 下午力量)</p>
+            </div>
+            <span id="timeline-progress-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-800 text-emerald-400">0 / 6</span>
+          </div>
+
+          <div id="timeline-list" class="space-y-2.5">
+            <!-- Dynamically rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Right Column: Quick Split Switcher + Water Tracker -->
+        <div class="lg:col-span-5 space-y-5">
+
+          <!-- Today's Strength Split Quick-Switcher -->
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl shadow-black/20">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h2 class="text-base font-bold text-white">今日下午力量部位 / Today's Split</h2>
+                <p class="text-xs text-slate-400">默认周一胸·周二背·周三腿循环，可随时切换</p>
+              </div>
+              <button id="dash-go-strength" class="text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-sky-500/15 text-sky-400 hover:bg-sky-500/25 transition">去开练</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2" id="dash-split-btns">
+              <button data-dash-tpl="PUSH" class="dash-tpl-btn py-2.5 px-3 rounded-xl border text-xs font-bold transition text-left">
+                <div>胸 · 三头 · 肩</div>
+                <div class="text-[10px] font-normal opacity-75">Push Day</div>
+              </button>
+              <button data-dash-tpl="PULL" class="dash-tpl-btn py-2.5 px-3 rounded-xl border text-xs font-bold transition text-left">
+                <div>背 · 二头 · 小臂</div>
+                <div class="text-[10px] font-normal opacity-75">Pull Day</div>
+              </button>
+              <button data-dash-tpl="LEGS" class="dash-tpl-btn py-2.5 px-3 rounded-xl border text-xs font-bold transition text-left">
+                <div>下肢训练</div>
+                <div class="text-[10px] font-normal opacity-75">Leg Day</div>
+              </button>
+              <button data-dash-tpl="REST" class="dash-tpl-btn py-2.5 px-3 rounded-xl border text-xs font-bold transition text-left">
+                <div>休息日</div>
+                <div class="text-[10px] font-normal opacity-75">Rest / Recovery</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Water Intake Tracker -->
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl shadow-black/20">
+            <div class="flex items-center justify-between mb-2">
+              <div>
+                <h2 class="text-base font-bold text-white">每日饮水打卡 / Hydration</h2>
+                <p class="text-xs text-slate-400">平衡高钠腌料与双练排汗 (Target 3000 ml)</p>
+              </div>
+              <span id="dash-water-text" class="text-sm font-extrabold font-mono text-emerald-400">0 / 3000 ml</span>
+            </div>
+
+            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden my-3">
+              <div id="dash-water-bar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2">
+              <button data-water="250" class="water-btn py-2.5 rounded-xl bg-slate-800 hover:bg-emerald-500/20 hover:text-emerald-300 border border-slate-700 text-xs font-bold transition active:scale-95">+250ml</button>
+              <button data-water="500" class="water-btn py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold transition active:scale-95">+500ml</button>
+              <button data-water="-250" class="water-btn py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300 transition active:scale-95">-250ml</button>
+              <button id="btn-reset-water" class="py-2.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 border border-slate-700 text-xs font-semibold text-slate-400 transition active:scale-95">清零</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 2: 训练记录 (WORKOUT LOG)                                    -->
+    <!-- ================================================================ -->
+    <section id="view-workout" class="view-section hidden space-y-5">
+      <!-- Sub-tab Switcher: Morning Fasted Cardio vs Afternoon Strength -->
+      <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-900 border border-slate-800 rounded-2xl">
+        <button id="subtab-cardio" class="workout-subtab py-3 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/></svg>
+          <span>早·空腹爬坡 <span class="hidden sm:inline text-xs font-normal opacity-80">Morning Cardio</span></span>
+        </button>
+        <button id="subtab-strength" class="workout-subtab py-3 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>
+          <span>午·力量复健 <span class="hidden sm:inline text-xs font-normal opacity-80">Afternoon Lift</span></span>
+        </button>
+      </div>
+
+      <!-- SUB-VIEW 2A: MORNING FASTED CARDIO -->
+      <div id="panel-cardio" class="space-y-5">
+        <!-- 6-Week Rehab Phase Selector -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-white">6 周渐进复健阶段 / 6-Week Rehab Phase</h2>
+              <p class="text-xs text-slate-400">优先加时长 → 其次加坡度 → 最后加速度</p>
+            </div>
+            <span id="cardio-done-pill" class="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-400">未打卡 / Pending</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="cardio-phase-cards">
+            <button data-phase="1" class="phase-btn text-left p-4 rounded-xl border transition">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold text-emerald-400">第 1–2 周 / Weeks 1–2</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">起步期</span>
+              </div>
+              <div class="text-sm font-bold text-white">坡度 3–5% · 4.0–4.8 km/h</div>
+              <div class="text-xs text-slate-400 mt-0.5">时长 20–25 min · 每周 3 次</div>
+            </button>
+            <button data-phase="2" class="phase-btn text-left p-4 rounded-xl border transition">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold text-sky-400">第 3–4 周 / Weeks 3–4</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300">进阶期</span>
+              </div>
+              <div class="text-sm font-bold text-white">坡度 6–8% · 4.5–4.8 km/h</div>
+              <div class="text-xs text-slate-400 mt-0.5">时长 25–30 min · 每周 3–4 次</div>
+            </button>
+            <button data-phase="3" class="phase-btn text-left p-4 rounded-xl border transition">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold text-amber-400">第 5–6 周 / Weeks 5–6</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">强化期</span>
+              </div>
+              <div class="text-sm font-bold text-white">坡度 8–10% · 4.5–5.0 km/h</div>
+              <div class="text-xs text-slate-400 mt-0.5">时长 30–40 min · 每周 3–4 次</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Pre-Cardio Warm-up Duration & Checklist -->
+        <div class="bg-slate-900/90 border border-amber-500/30 rounded-2xl p-5 space-y-3.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-amber-300 flex items-center gap-2">
+                <span>爬坡前热身打卡 / Pre-Cardio Warm-up</span>
+              </h3>
+              <p class="text-xs text-slate-400">激活脚踝、跟腱与髋关节，防止胫骨前肌酸痛</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="text-xs text-slate-400 shrink-0">热身时长:</label>
+              <input id="cardio-warmup-min" type="number" min="0" max="30" step="1" class="w-16 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-center text-sm font-bold text-white focus:outline-none focus:border-amber-400" />
+              <span class="text-xs text-slate-400">分钟</span>
+              <span id="cardio-warmup-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-amber-300">0 / 4</span>
+            </div>
+          </div>
+          <div id="cardio-warmup-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <!-- Dynamically rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Cardio Logging Form + Safety Tips -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <h3 class="text-base font-bold text-white">记录今日爬坡参数 / Log Incline Walk</h3>
+
+            <div class="grid grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1.5">坡度 Incline (%)</label>
+                <input id="cardio-incline" type="number" step="0.5" min="0" max="20" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:border-emerald-400" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1.5">速度 Speed (km/h)</label>
+                <input id="cardio-speed" type="number" step="0.1" min="1" max="12" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:border-emerald-400" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1.5">时长 Duration (min)</label>
+                <input id="cardio-duration" type="number" step="1" min="1" max="120" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:border-emerald-400" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1.5">平均心率 HR (目标 120–135)</label>
+                <input id="cardio-hr" type="number" step="1" min="60" max="200" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:border-emerald-400" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs text-slate-400 mb-1.5">体感备注 / Notes (小腿状态、热身与拉伸)</label>
+              <textarea id="cardio-notes" rows="2" placeholder="例如：热身5分钟，全程未扶把，小腿微酸，练完拉伸2分钟..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-400"></textarea>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+              <button id="btn-complete-cardio" class="flex-1 py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 active:scale-[0.98] transition">
+                完成空腹爬坡打卡 / Complete Cardio
+              </button>
+              <button id="btn-save-cardio-draft" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition">
+                仅保存数据 / Save
+              </button>
+            </div>
+          </div>
+
+          <!-- Fasted Cardio Safety Tips -->
+          <div class="lg:col-span-5 bg-slate-900/90 border border-emerald-500/25 rounded-2xl p-5 space-y-3">
+            <h3 class="text-sm font-bold text-emerald-400 flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>
+              空腹爬坡防伤要点 / Fasted Cardio Rules
+            </h3>
+            <ul class="space-y-2.5 text-xs text-slate-300 leading-relaxed">
+              <li class="flex gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold flex items-center justify-center shrink-0">1</span>
+                <span><strong>先喝 500ml 温水：</strong>起床先补水（可喝黑咖啡），预防空腹低血压与脱水。</span>
+              </li>
+              <li class="flex gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold flex items-center justify-center shrink-0">2</span>
+                <span><strong>全程不要扶把手：</strong>扶把消耗骤降 20–30%，不稳就降坡度或速度，脚跟先着地。</span>
+              </li>
+              <li class="flex gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold flex items-center justify-center shrink-0">3</span>
+                <span><strong>稳住 120–135 BPM：</strong>微喘但能说短句，避免强度过高导致肌肉分解与头晕。</span>
+              </li>
+              <li class="flex gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold flex items-center justify-center shrink-0">4</span>
+                <span><strong>练后拉伸 + 吃早餐：</strong>下机弓步拉伸小腿 2 分钟，随后吃燕麦牛奶鸡蛋恢复糖原。</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 2B: AFTERNOON STRENGTH TRAINING -->
+      <div id="panel-strength" class="hidden space-y-5">
+        <!-- Template Switcher & Integrated Rest Timer -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- Template Selector -->
+          <div class="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-white">选择今日分化部位 / Select Workout Split</h2>
+                <p class="text-[11px] text-slate-400">5–6练默认：周一四胸 · 周二五背 · 周三六腿 · 周日休（任意天可改）</p>
+              </div>
+              <span id="strength-volume-pill" class="px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-400 text-xs font-bold font-mono shrink-0">0 kg</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="strength-template-btns">
+              <button data-tpl="PUSH" class="tpl-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition">胸·三头·肩</button>
+              <button data-tpl="PULL" class="tpl-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition">背·二头·小臂</button>
+              <button data-tpl="LEGS" class="tpl-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition">下肢训练</button>
+              <button data-tpl="REST" class="tpl-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition">休息日 Rest</button>
+            </div>
+          </div>
+
+          <!-- Integrated Rest Timer -->
+          <div class="lg:col-span-5 bg-slate-900/90 border border-amber-500/30 rounded-2xl p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                组间休息计时器 / Rest Timer
+              </span>
+              <span id="rest-timer-display" class="text-2xl font-extrabold font-mono text-white">01:30</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-3">
+              <div id="rest-timer-bar" class="h-full bg-amber-400 transition-all duration-300" style="width: 100%"></div>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5">
+              <button data-rest="60" class="rest-preset-btn py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition">60s</button>
+              <button data-rest="90" class="rest-preset-btn py-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-xs font-bold text-amber-300 border border-amber-500/30 transition">90s</button>
+              <button data-rest="120" class="rest-preset-btn py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition">120s</button>
+              <button id="btn-rest-toggle" class="py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-xs font-bold text-slate-950 transition">开始</button>
+              <button id="btn-rest-reset" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-400 transition">重置</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pre-Strength Split-Specific Warm-up Card -->
+        <div id="strength-warmup-card" class="bg-slate-900/90 border border-amber-500/30 rounded-2xl p-5 space-y-3.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 id="strength-warmup-title" class="text-sm sm:text-base font-bold text-amber-300">练前专属热身 / Pre-Lift Warm-up</h3>
+              <p id="strength-warmup-sub" class="text-xs text-slate-400">复健期先充分活动关节与肩袖/髋膝，再上正式组</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="text-xs text-slate-400 shrink-0">热身时长:</label>
+              <input id="strength-warmup-min" type="number" min="0" max="30" step="1" class="w-16 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-center text-sm font-bold text-white focus:outline-none focus:border-amber-400" />
+              <span class="text-xs text-slate-400">分钟</span>
+              <span id="strength-warmup-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-amber-300">0 / 4</span>
+            </div>
+          </div>
+          <div id="strength-warmup-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <!-- Dynamically rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Exercise List Container -->
+        <div id="strength-exercises-container" class="space-y-4">
+          <!-- Dynamically rendered by JS -->
+        </div>
+
+        <!-- Bottom Action Bar for Strength -->
+        <div id="strength-actions-bar" class="flex flex-col sm:flex-row gap-3">
+          <button id="btn-open-custom-ex" class="sm:w-auto px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-sm transition flex items-center justify-center gap-2">
+            <span>+ 添加自定义动作 / Add Exercise</span>
+          </button>
+          <button id="btn-complete-strength" class="flex-1 py-3 px-5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-sky-500/20 active:scale-[0.98] transition">
+            完成今日力量训练打卡 / Complete Strength Session
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 3: 饮食打卡 (DIET & 532 MACROS)                              -->
+    <!-- ================================================================ -->
+    <section id="view-diet" class="view-section hidden space-y-5">
+      <!-- Compact Live Macro Summary Strip -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-white">532 精准饮食打卡 (生重称量)</h2>
+            <p class="text-xs text-slate-400">午晚餐支持一键切换：村驴鸡胸肉(原版不变) / 清炖瘦牛肉 / 北豆腐，自动校准生米与油</p>
+          </div>
+          <button id="btn-open-custom-food" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-md shadow-emerald-500/20 active:scale-95 transition">
+            + 添加加餐 / 替换食物
+          </button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">热量 Calories</div>
+            <div class="text-base font-extrabold text-emerald-400 font-mono"><span id="diet-sum-kcal">0</span> <span class="text-xs font-normal text-slate-500">/ 2100</span></div>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">碳水 Carbs (50%)</div>
+            <div class="text-base font-extrabold text-amber-300 font-mono"><span id="diet-sum-carb">0</span> <span class="text-xs font-normal text-slate-500">/ 262.5g</span></div>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">蛋白 Protein (30%)</div>
+            <div class="text-base font-extrabold text-sky-400 font-mono"><span id="diet-sum-prot">0</span> <span class="text-xs font-normal text-slate-500">/ 157.5g</span></div>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">脂肪 Fat (20%)</div>
+            <div class="text-base font-extrabold text-rose-400 font-mono"><span id="diet-sum-fat">0</span> <span class="text-xs font-normal text-slate-500">/ 46.7g</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Preset 3 Main Meal Cards -->
+      <div id="diet-meals-container" class="space-y-4">
+        <!-- Dynamically rendered by JS -->
+      </div>
+
+      <!-- Custom Foods & Snacks Section -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-white">今日额外加餐与替换食材 / Extra &amp; Custom Foods</h3>
+            <p class="text-xs text-slate-400">如乳清蛋白、牛肉、豆腐、金枪鱼或咖啡饮料</p>
+          </div>
+          <button id="btn-open-custom-food-2" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300">+ 添加 / Add</button>
+        </div>
+        <div id="custom-foods-list" class="space-y-2">
+          <!-- Dynamically rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 4: 进度趋势 (PROGRESS & WEIGHT TRENDS)                       -->
+    <!-- ================================================================ -->
+    <section id="view-progress" class="view-section hidden space-y-5">
+      <!-- Weekly Consistency KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400">近7天早爬坡 / Cardio</div>
+          <div id="stat-cardio-count" class="text-2xl font-extrabold text-emerald-400 mt-1">0 次</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">目标 3–4 次/周</div>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400">近7天力量 / Strength</div>
+          <div id="stat-strength-count" class="text-2xl font-extrabold text-sky-400 mt-1">0 次</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">目标 5–6 次/周</div>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400">近7天总容量 / Volume</div>
+          <div id="stat-total-volume" class="text-2xl font-extrabold text-white mt-1 font-mono">0 kg</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">力量训练累计负荷</div>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400">近7天日均热量 / Avg Kcal</div>
+          <div id="stat-avg-kcal" class="text-2xl font-extrabold text-amber-400 mt-1 font-mono">0</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">目标 2100 kcal/天</div>
+        </div>
+      </div>
+
+      <!-- Weight & 7-Day Moving Average Chart -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white">体重趋势与 7 日滚动均值 / Weight &amp; 7-Day Moving Avg</h2>
+            <p class="text-xs text-slate-400">过滤钠储水波动，直观追踪减脂趋势</p>
+          </div>
+          <button id="btn-seed-demo" class="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300 font-semibold transition">
+            加载7天演示数据 / Demo Data
+          </button>
+        </div>
+        <div class="relative w-full h-64 sm:h-72">
+          <canvas id="weight-chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Recent Daily Logs Table/List -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-base font-bold text-white">历史打卡记录 / Recent Daily Logs</h2>
+            <p class="text-xs text-slate-400">点击任意日期可快速跳转查看或补录</p>
+          </div>
+        </div>
+        <div id="history-logs-list" class="space-y-2.5">
+          <!-- Dynamically rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MOBILE BOTTOM TAB BAR ==================== -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-lg border-t border-slate-800 px-2 py-1.5">
+    <div class="grid grid-cols-4 gap-1 max-w-md mx-auto">
+      <button data-nav="today" class="nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-xl transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
+        <span class="text-[11px] font-semibold">今日日程</span>
+      </button>
+      <button data-nav="workout" class="nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-xl transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>
+        <span class="text-[11px] font-semibold">训练记录</span>
+      </button>
+      <button data-nav="diet" class="nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-xl transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/></svg>
+        <span class="text-[11px] font-semibold">饮食打卡</span>
+      </button>
+      <button data-nav="progress" class="nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-xl transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941"/></svg>
+        <span class="text-[11px] font-semibold">进度趋势</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODALS (NO ALERT/CONFIRM) ==================== -->
+
+  <!-- Modal 1: Add Custom Food -->
+  <div id="modal-custom-food" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">添加加餐或替换食材</h3>
+          <p class="text-xs text-slate-400">Add Custom Food / Snack</p>
+        </div>
+        <button id="close-food-modal" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white transition">✕</button>
+      </div>
+
+      <!-- Quick Presets -->
+      <div>
+        <div class="text-[11px] text-slate-400 mb-1.5">常用替换快捷填入 / Quick Presets:</div>
+        <div class="flex flex-wrap gap-1.5" id="quick-food-presets">
+          <button type="button" data-preset="beef" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 transition">瘦牛肉 100g</button>
+          <button type="button" data-preset="tofu" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 transition">北豆腐 150g</button>
+          <button type="button" data-preset="tuna" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 transition">水浸金枪鱼 100g</button>
+          <button type="button" data-preset="whey" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 transition">蛋白粉 1勺</button>
+          <button type="button" data-preset="banana" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 transition">香蕉 1根</button>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">食物名称 / Name</label>
+          <input id="cf-name" type="text" placeholder="例如：乳清蛋白粉 1勺" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-400" />
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs text-amber-300 mb-1">碳水 Carbs (g)</label>
+            <input id="cf-carbs" type="number" step="0.5" min="0" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-amber-400" />
+          </div>
+          <div>
+            <label class="block text-xs text-sky-400 mb-1">蛋白 Protein (g)</label>
+            <input id="cf-prot" type="number" step="0.5" min="0" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-sky-400" />
+          </div>
+          <div>
+            <label class="block text-xs text-rose-400 mb-1">脂肪 Fat (g)</label>
+            <input id="cf-fat" type="number" step="0.5" min="0" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-rose-400" />
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-xs bg-slate-950 border border-slate-800 rounded-xl px-3 py-2">
+          <span class="text-slate-400">预计热量 / Est. Calories</span>
+          <span id="cf-preview-kcal" class="font-bold font-mono text-emerald-400">0 kcal</span>
+        </div>
+      </div>
+
+      <button id="btn-submit-custom-food" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition active:scale-95">
+        添加到今日饮食 / Add to Today
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal 2: Add Custom Exercise -->
+  <div id="modal-custom-ex" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">添加自定义力量动作</h3>
+          <p class="text-xs text-slate-400">Add Custom Exercise</p>
+        </div>
+        <button id="close-ex-modal" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white transition">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">动作中文名 / Exercise Name</label>
+          <input id="ce-name-zh" type="text" placeholder="例如：绳索夹胸 / 悬垂举腿" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-400" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">英文备注 (可选) / English Label</label>
+          <input id="ce-name-en" type="text" placeholder="e.g. Cable Crossover" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-400" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">默认组数 / Sets</label>
+            <input id="ce-sets" type="number" min="1" max="10" value="3" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-sky-400" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">默认次数 / Reps</label>
+            <input id="ce-reps" type="number" min="1" max="50" value="12" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-sky-400" />
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-submit-custom-ex" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm transition active:scale-95">
+        添加动作 / Add Exercise
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-16 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs"></div>
+
+  <!-- ==================== APPLICATION SCRIPT (MODULE) ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. CONSTANTS, NUTRITION TARGETS & PRESET TEMPLATES
+    // =========================================================================
+    const TARGETS = {
+      kcal: 2100,
+      carbs: 262.5,   // 50%
+      protein: 157.5, // 30%
+      fat: 46.7,      // 20%
+      waterMl: 3000,
+    };
+
+    // Exact per-100g macro definitions calibrated for Cunlv's chicken, braised lean beef, and firm tofu
+    const INGREDIENT_DB = {
+      oats:         { nameZh: "干燕麦片", nameEn: "Rolled Oats", unit: "g", c: 66.0, p: 13.0, f: 7.0 },
+      skimMilk:     { nameZh: "脱脂牛奶", nameEn: "Skim Milk", unit: "ml", c: 5.0, p: 3.4, f: 0.1 },
+      wholeEggs:    { nameZh: "全蛋 (约55g/个)", nameEn: "Whole Eggs (3=165g)", unit: "g", c: 1.1, p: 11.8, f: 9.6 },
+      rawRice:      { nameZh: "生大米", nameEn: "Raw White Rice", unit: "g", c: 79.0, p: 7.0, f: 0.6 },
+      cunlvChicken: { nameZh: "村驴腌制生鸡胸肉", nameEn: "Cunlv Chicken (Raw)", unit: "g", c: 7.38, p: 22.5, f: 1.5 },
+      braisedBeef:  { nameZh: "清炖瘦牛肉 (生重)", nameEn: "Braised Lean Beef (Raw)", unit: "g", c: 0.0, p: 21.0, f: 3.5 },
+      firmTofu:     { nameZh: "北豆腐 / 老豆腐", nameEn: "Firm Tofu", unit: "g", c: 2.0, p: 12.2, f: 4.8 },
+      cabbage:      { nameZh: "圆白菜 (净重)", nameEn: "Green Cabbage", unit: "g", c: 3.5, p: 2.0, f: 0.2 },
+      cookingOil:   { nameZh: "食用油", nameEn: "Cooking Oil", unit: "g", c: 0.0, p: 0.0, f: 100.0 },
+    };
+
+    // Calibrated lunch/dinner protein options keeping daily calories ~2100 kcal (Cunlv unchanged!)
+    const PROTEIN_OPTIONS = {
+      cunlv: {
+        label: "村驴鸡胸肉",
+        shortLabel: "村驴鸡排",
+        hint: "原版配方不变：生米 95g（已扣淀粉）+ 村驴生鸡胸 200g + 圆白菜 250g + 油 9g",
+        items: () => [
+          { key: "rawRice", grams: 95 },
+          { key: "cunlvChicken", grams: 200 },
+          { key: "cabbage", grams: 250 },
+          { key: "cookingOil", grams: 9 },
+        ],
+      },
+      beef: {
+        label: "清炖瘦牛肉",
+        shortLabel: "清炖牛肉",
+        hint: "自动等量校准：无腌料淀粉，生米回调 115g + 瘦牛肉(生重) 215g + 油 5g",
+        items: () => [
+          { key: "rawRice", grams: 115 },
+          { key: "braisedBeef", grams: 215 },
+          { key: "cabbage", grams: 250 },
+          { key: "cookingOil", grams: 5 },
+        ],
+      },
+      tofu: {
+        label: "北豆腐",
+        shortLabel: "北豆腐",
+        hint: "自动等量校准：生米 105g + 北豆腐 320g + 圆白菜 250g + 少油 2g",
+        items: () => [
+          { key: "rawRice", grams: 105 },
+          { key: "firmTofu", grams: 320 },
+          { key: "cabbage", grams: 250 },
+          { key: "cookingOil", grams: 2 },
+        ],
+      },
+    };
+
+    // Factory for fresh preset meal items
+    function createPresetMeals() {
+      return {
+        breakfast: {
+          titleZh: "早餐 · 晨练后恢复",
+          titleEn: "Breakfast (Post-Cardio)",
+          logged: false,
+          items: [
+            { key: "oats", grams: 70 },
+            { key: "skimMilk", grams: 300 },
+            { key: "wholeEggs", grams: 165 },
+          ],
+        },
+        lunch: {
+          titleZh: "午餐 · 下午练前供能",
+          titleEn: "Lunch (Pre-Workout)",
+          proteinType: "cunlv",
+          logged: false,
+          items: PROTEIN_OPTIONS.cunlv.items(),
+        },
+        dinner: {
+          titleZh: "晚餐 · 力量练后修复",
+          titleEn: "Dinner (Post-Workout)",
+          proteinType: "cunlv",
+          logged: false,
+          items: PROTEIN_OPTIONS.cunlv.items(),
+        },
+      };
+    }
+
+    // 6-Week Rehab Cardio Phase Defaults
+    const CARDIO_PHASES = {
+      1: { incline: 4, speed: 4.5, duration: 20, label: "第1–2周 起步期" },
+      2: { incline: 7, speed: 4.6, duration: 25, label: "第3–4周 进阶期" },
+      3: { incline: 9, speed: 4.8, duration: 35, label: "第5–6周 强化期" },
+    };
+
+    // Pre-Cardio & Split-Specific Pre-Strength Warm-up Presets
+    const WARMUP_PRESETS = {
+      CARDIO: {
+        defaultMinutes: 5,
+        items: [
+          { id: "cw1", nameZh: "脚踝绕环与勾脚背", nameEn: "Ankle Circles & Dorsiflexion · 1 min", done: false },
+          { id: "cw2", nameZh: "站姿弓步动态拉伸小腿跟腱", nameEn: "Dynamic Calf & Achilles Stretch · 1.5 min", done: false },
+          { id: "cw3", nameZh: "髋关节绕环与原地高抬腿", nameEn: "Hip Circles & Light March · 1 min", done: false },
+          { id: "cw4", nameZh: "0–1% 坡度 3.5 km/h 慢走启动", nameEn: "Flat Walk Ramp-up · 1.5 min", done: false },
+        ],
+      },
+      PUSH: {
+        titleZh: "胸 · 三头 · 肩练前热身",
+        subZh: "充分激活肩袖、胸椎与肘关节，保护肩峰不受挤压",
+        defaultMinutes: 8,
+        items: [
+          { id: "pw1", nameZh: "弹力带绕肩与肩袖外旋", nameEn: "Band Dislocates & External Rotation · 2 min", done: false },
+          { id: "pw2", nameZh: "胸椎开合与动态扩胸拉伸", nameEn: "Thoracic Openers & Chest Swing · 2 min", done: false },
+          { id: "pw3", nameZh: "轻重量推胸 2 组激活胸肌", nameEn: "Light Machine Chest Press Warm-up · 2 min", done: false },
+          { id: "pw4", nameZh: "绳索轻重量肘关节伸展", nameEn: "Light Cable Tricep Extension · 2 min", done: false },
+        ],
+      },
+      PULL: {
+        titleZh: "背 · 二头 · 小臂练前热身",
+        subZh: "打开胸椎、激活中下斜方与肩胛下沉，热身腕肘关节",
+        defaultMinutes: 8,
+        items: [
+          { id: "bw1", nameZh: "猫牛式与胸椎旋转伸展", nameEn: "Cat-Cow & Thoracic Rotation · 2 min", done: false },
+          { id: "bw2", nameZh: "弹力带水平拉背激活肩胛", nameEn: "Band Pull-Aparts (Scapular Retraction) · 2 min", done: false },
+          { id: "bw3", nameZh: "轻重量直臂下压找背阔发力", nameEn: "Light Straight-Arm Pulldown · 2 min", done: false },
+          { id: "bw4", nameZh: "手腕屈伸绕环与轻重量小臂激活", nameEn: "Wrist Mobility & Forearm Warm-up · 2 min", done: false },
+        ],
+      },
+      LEGS: {
+        titleZh: "下肢练前热身",
+        subZh: "松解臀腿肌群，提高髋膝踝活动度，激活臀中肌",
+        defaultMinutes: 8,
+        items: [
+          { id: "lw1", nameZh: "泡沫轴放松股四头与臀大肌", nameEn: "Foam Roll Quads & Glutes · 2 min", done: false },
+          { id: "lw2", nameZh: "90/90 髋灵活与世界最伟大拉伸", nameEn: "90/90 Hip Mobility & Greatest Stretch · 2.5 min", done: false },
+          { id: "lw3", nameZh: "推墙脚踝背屈活动度拉伸", nameEn: "Knee-to-Wall Ankle Mobility · 1.5 min", done: false },
+          { id: "lw4", nameZh: "自重深蹲 + 臀桥激活下肢", nameEn: "Bodyweight Squats & Glute Bridges · 2 min", done: false },
+        ],
+      },
+    };
+
+    function cloneWarmup(key) {
+      const preset = WARMUP_PRESETS[key];
+      if (!preset) return { minutes: 0, items: [] };
+      return {
+        minutes: preset.defaultMinutes,
+        items: JSON.parse(JSON.stringify(preset.items)),
+      };
+    }
+
+    // Split Display Metadata
+    const SPLIT_META = {
+      PUSH: { nameZh: "胸·三头·肩", shortZh: "推·胸三头肩", nameEn: "Push Day" },
+      PULL: { nameZh: "背·二头·小臂", shortZh: "拉·背二头小臂", nameEn: "Pull Day" },
+      LEGS: { nameZh: "下肢训练", shortZh: "下肢·腿", nameEn: "Leg Day" },
+      REST: { nameZh: "休息日", shortZh: "休息日", nameEn: "Rest Day" },
+    };
+
+    // Pre-loaded 5–6 Day PPL Strength Templates (Rehab-friendly machine & dumbbell progression)
+    const STRENGTH_TEMPLATES = {
+      PUSH: [
+        { id: "p1", nameZh: "器械坐姿推胸", nameEn: "Machine Chest Press", sets: makeDefaultSets(3, 30, 12) },
+        { id: "p2", nameZh: "哑铃上斜卧推", nameEn: "Incline Dumbbell Press", sets: makeDefaultSets(3, 12, 12) },
+        { id: "p3", nameZh: "蝴蝶机夹胸", nameEn: "Pec Deck Fly", sets: makeDefaultSets(3, 25, 12) },
+        { id: "p4", nameZh: "器械坐姿推肩", nameEn: "Machine Shoulder Press", sets: makeDefaultSets(3, 20, 12) },
+        { id: "p5", nameZh: "哑铃侧平举", nameEn: "Dumbbell Lateral Raise", sets: makeDefaultSets(3, 6, 15) },
+        { id: "p6", nameZh: "龙门架绳索下压 (三头)", nameEn: "Cable Tricep Pushdown", sets: makeDefaultSets(3, 15, 12) },
+      ],
+      PULL: [
+        { id: "b1", nameZh: "高位下拉", nameEn: "Lat Pulldown", sets: makeDefaultSets(3, 35, 12) },
+        { id: "b2", nameZh: "坐姿器械划船", nameEn: "Seated Machine / Cable Row", sets: makeDefaultSets(3, 35, 12) },
+        { id: "b3", nameZh: "绳索面拉 (后束与上背)", nameEn: "Cable Face Pull", sets: makeDefaultSets(3, 15, 15) },
+        { id: "b4", nameZh: "哑铃交替弯举 (二头)", nameEn: "Alternating Dumbbell Curl", sets: makeDefaultSets(3, 8, 12) },
+        { id: "b5", nameZh: "锤式弯举 (二头+小臂)", nameEn: "Dumbbell Hammer Curl", sets: makeDefaultSets(3, 8, 12) },
+        { id: "b6", nameZh: "坐姿哑铃腕弯举 (小臂)", nameEn: "Seated Dumbbell Wrist Curl", sets: makeDefaultSets(3, 6, 15) },
+      ],
+      LEGS: [
+        { id: "l1", nameZh: "倒蹬机腿举", nameEn: "Leg Press", sets: makeDefaultSets(3, 60, 12) },
+        { id: "l2", nameZh: "哈克 / 高脚杯深蹲", nameEn: "Hack / Goblet Squat", sets: makeDefaultSets(3, 20, 12) },
+        { id: "l3", nameZh: "哑铃罗马尼亚硬拉", nameEn: "Dumbbell RDL", sets: makeDefaultSets(3, 15, 10) },
+        { id: "l4", nameZh: "坐姿腿屈伸", nameEn: "Leg Extension", sets: makeDefaultSets(3, 25, 12) },
+        { id: "l5", nameZh: "俯卧 / 坐姿腿弯举", nameEn: "Leg Curl", sets: makeDefaultSets(3, 25, 12) },
+        { id: "l6", nameZh: "站姿提踵", nameEn: "Standing Calf Raise", sets: makeDefaultSets(3, 20, 15) },
+      ],
+      REST: [],
+    };
+
+    function makeDefaultSets(count, weight, reps) {
+      return Array.from({ length: count }, () => ({ weight, reps, rpe: 7, done: false }));
+    }
+
+    function cloneExercises(tplKey) {
+      return JSON.parse(JSON.stringify(STRENGTH_TEMPLATES[tplKey] || []));
+    }
+
+    // Default 6-day PPL cycle: Mon/Thu=PUSH, Tue/Fri=PULL, Wed/Sat=LEGS, Sun=REST (any day freely switchable)
+    function defaultTemplateForDate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const day = new Date(y, m - 1, d).getDay(); // 0=Sun, 1=Mon...
+      if (day === 1 || day === 4) return "PUSH";
+      if (day === 2 || day === 5) return "PULL";
+      if (day === 3 || day === 6) return "LEGS";
+      return "REST";
+    }
+
+    // Create a clean empty daily log object for any YYYY-MM-DD date
+    function createEmptyDayLog(dateStr) {
+      const tpl = defaultTemplateForDate(dateStr);
+      return {
+        date: dateStr,
+        weight: null,
+        waterMl: 0,
+        timelineManual: { wakeupWater: false },
+        cardio: {
+          phase: 1,
+          incline: 4,
+          speed: 4.5,
+          duration: 20,
+          avgHr: 128,
+          notes: "",
+          warmup: cloneWarmup("CARDIO"),
+          completed: false,
+        },
+        strength: {
+          template: tpl,
+          warmup: cloneWarmup(tpl),
+          exercises: cloneExercises(tpl),
+          completed: false,
+        },
+        diet: {
+          meals: createPresetMeals(),
+          customItems: [],
+        },
+        updatedAt: Date.now(),
+      };
+    }
+
+    // =========================================================================
+    // 2. APPLICATION STATE & FIREBASE SETUP
+    // =========================================================================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'rehab-fit-532';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let isCloudReady = false;
+
+    // Global in-memory store keyed by YYYY-MM-DD
+    const allLogs = {};
+    let selectedDate = getLocalTodayStr();
+    let currentView = "today";
+    let currentWorkoutSubtab = "cardio";
+    const expandedMealEditors = { breakfast: false, lunch: false, dinner: false };
+    let weightChartInstance = null;
+
+    // Rest Timer State
+    let restTotalSec = 90;
+    let restRemainSec = 90;
+    let restInterval = null;
+    let restRunning = false;
+
+    // Helper: Local YYYY-MM-DD string
+    function getLocalTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function shiftDateStr(dateStr, deltaDays) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + deltaDays);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function getDayLog(dateStr) {
+      if (!allLogs[dateStr]) {
+        allLogs[dateStr] = createEmptyDayLog(dateStr);
+      }
+      return allLogs[dateStr];
+    }
+
+    // Ensure loaded documents always have complete structure (backward compatible with older schema)
+    function mergeWithDefaults(dateStr, raw) {
+      const base = createEmptyDayLog(dateStr);
+      const legacyMap = { A: "PUSH", B: "PULL", C: "LEGS" };
+      let tpl = raw.strength?.template || base.strength.template;
+      if (legacyMap[tpl]) tpl = legacyMap[tpl];
+
+      const mergedCardioWarmup = raw.cardio?.warmup && Array.isArray(raw.cardio.warmup.items)
+        ? raw.cardio.warmup
+        : cloneWarmup("CARDIO");
+
+      const mergedStrengthWarmup = raw.strength?.warmup && Array.isArray(raw.strength.warmup.items)
+        ? raw.strength.warmup
+        : cloneWarmup(tpl);
+
+      return {
+        ...base,
+        ...raw,
+        timelineManual: { ...base.timelineManual, ...(raw.timelineManual || {}) },
+        cardio: { ...base.cardio, ...(raw.cardio || {}), warmup: mergedCardioWarmup },
+        strength: {
+          ...base.strength,
+          ...(raw.strength || {}),
+          template: tpl,
+          warmup: mergedStrengthWarmup,
+          exercises: Array.isArray(raw.strength?.exercises) ? raw.strength.exercises : cloneExercises(tpl),
+        },
+        diet: {
+          meals: {
+            breakfast: { ...base.diet.meals.breakfast, ...(raw.diet?.meals?.breakfast || {}) },
+            lunch: { ...base.diet.meals.lunch, ...(raw.diet?.meals?.lunch || {}), proteinType: raw.diet?.meals?.lunch?.proteinType || "cunlv" },
+            dinner: { ...base.diet.meals.dinner, ...(raw.diet?.meals?.dinner || {}), proteinType: raw.diet?.meals?.dinner?.proteinType || "cunlv" },
+          },
+          customItems: Array.isArray(raw.diet?.customItems) ? raw.diet.customItems : [],
+        },
+      };
+    }
+
+    // Initialize Firebase cleanly adhering strictly to Rules 1, 2, 3
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          setSyncStatus("session", "单次会话 / Session");
+          return;
+        }
+        const firebaseConfig = typeof __firebase_config === 'string'
+          ? JSON.parse(__firebase_config)
+          : __firebase_config;
+
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // RULE 3: Authenticate FIRST before any Firestore operations
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        if (!currentUser) {
+          setSyncStatus("error", "未登录 / Offline");
+          return;
+        }
+
+        isCloudReady = true;
+        setSyncStatus("synced", "云端同步 / Synced");
+
+        // RULE 1 & RULE 2: Strict private user path, simple collection query without orderBy/where
+        const logsCol = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'dailyLogs');
+        onSnapshot(
+          logsCol,
+          (snapshot) => {
+            snapshot.forEach((docSnap) => {
+              const data = docSnap.data();
+              if (data && data.date) {
+                allLogs[data.date] = mergeWithDefaults(data.date, data);
+              }
+            });
+            renderAll();
+          },
+          (error) => {
+            console.error("Firestore onSnapshot error:", error);
+            setSyncStatus("error", "同步异常");
+          }
+        );
+      } catch (err) {
+        console.error("Firebase init error:", err);
+        setSyncStatus("session", "离线模式 / Local");
+      }
+    }
+
+    // Persist a single date log to Firestore (debounced per date)
+    let saveTimer = null;
+    function saveDayLog(dateStr = selectedDate) {
+      const log = getDayLog(dateStr);
+      log.updatedAt = Date.now();
+      renderAll();
+
+      if (!isCloudReady || !currentUser || !db) return;
+      clearTimeout(saveTimer);
+      setSyncStatus("saving", "保存中...");
+      saveTimer = setTimeout(async () => {
+        try {
+          if (!currentUser) return;
+          const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'dailyLogs', dateStr);
+          await setDoc(docRef, JSON.parse(JSON.stringify(log)));
+          setSyncStatus("synced", "已同步 / Synced");
+        } catch (err) {
+          console.error("Firestore save error:", err);
+          setSyncStatus("error", "保存失败");
+        }
+      }, 300);
+    }
+
+    function setSyncStatus(state, text) {
+      const colors = {
+        synced: "bg-emerald-400",
+        saving: "bg-sky-400 animate-pulse",
+        session: "bg-amber-400",
+        error: "bg-rose-400",
+      };
+      ["mobile", "desktop"].forEach((s) => {
+        const dot = document.getElementById(`sync-dot-${s}`);
+        const lbl = document.getElementById(`sync-text-${s}`);
+        if (dot) dot.className = `w-2 h-2 rounded-full ${colors[state] || "bg-slate-400"}`;
+        if (lbl) lbl.textContent = text;
+      });
+    }
+
+    // =========================================================================
+    // 3. NUTRITION & WORKOUT CALCULATORS
+    // =========================================================================
+    function calcIngredientMacros(key, grams) {
+      const info = INGREDIENT_DB[key];
+      if (!info) return { c: 0, p: 0, f: 0, kcal: 0 };
+      const factor = (Number(grams) || 0) / 100;
+      const c = info.c * factor;
+      const p = info.p * factor;
+      const f = info.f * factor;
+      const kcal = c * 4 + p * 4 + f * 9;
+      return { c, p, f, kcal };
+    }
+
+    function calcMealMacros(meal) {
+      return meal.items.reduce(
+        (acc, item) => {
+          const m = calcIngredientMacros(item.key, item.grams);
+          acc.c += m.c;
+          acc.p += m.p;
+          acc.f += m.f;
+          acc.kcal += m.kcal;
+          return acc;
+        },
+        { c: 0, p: 0, f: 0, kcal: 0 }
+      );
+    }
+
+    function calcDailyDietTotals(log) {
+      const totals = { c: 0, p: 0, f: 0, kcal: 0 };
+      ["breakfast", "lunch", "dinner"].forEach((mealKey) => {
+        const meal = log.diet.meals[mealKey];
+        if (meal && meal.logged) {
+          const m = calcMealMacros(meal);
+          totals.c += m.c;
+          totals.p += m.p;
+          totals.f += m.f;
+          totals.kcal += m.kcal;
+        }
+      });
+      (log.diet.customItems || []).forEach((item) => {
+        const c = Number(item.carbs) || 0;
+        const p = Number(item.protein) || 0;
+        const f = Number(item.fat) || 0;
+        totals.c += c;
+        totals.p += p;
+        totals.f += f;
+        totals.kcal += c * 4 + p * 4 + f * 9;
+      });
+      return totals;
+    }
+
+    function calcStrengthVolume(log) {
+      let vol = 0;
+      let doneSets = 0;
+      (log.strength.exercises || []).forEach((ex) => {
+        (ex.sets || []).forEach((s) => {
+          if (s.done) {
+            vol += (Number(s.weight) || 0) * (Number(s.reps) || 0);
+            doneSets++;
+          }
+        });
+      });
+      return { vol, doneSets };
+    }
+
+    // Calculate 7-day rolling weight average up to targetDate
+    function calcSevenDayWeightAvg(targetDate) {
+      const weights = [];
+      for (let i = 0; i < 7; i++) {
+        const dStr = shiftDateStr(targetDate, -i);
+        const l = allLogs[dStr];
+        if (l && typeof l.weight === 'number' && !isNaN(l.weight)) {
+          weights.push(l.weight);
+        }
+      }
+      if (!weights.length) return null;
+      return weights.reduce((a, b) => a + b, 0) / weights.length;
+    }
+
+    // =========================================================================
+    // 4. TOAST & WEB AUDIO CHIME UTILITIES
+    // =========================================================================
+    function showToast(msg, type = "emerald") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const borderMap = {
+        emerald: "border-emerald-500/40 text-emerald-300",
+        sky: "border-sky-500/40 text-sky-300",
+        amber: "border-amber-500/40 text-amber-300",
+      };
+      toast.className = `pointer-events-auto bg-slate-900/95 border ${borderMap[type] || borderMap.emerald} px-4 py-2.5 rounded-xl shadow-xl text-xs font-semibold backdrop-blur-md transition-all duration-300 translate-y-0 opacity-100`;
+      toast.textContent = msg;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "-translate-y-2");
+        setTimeout(() => toast.remove(), 300);
+      }, 2600);
+    }
+
+    // Gentle synthesized Web Audio double-beep when rest timer completes
+    function playGentleBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        [0, 0.22].forEach((delay, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(idx === 0 ? 660 : 880, ctx.currentTime + delay);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + delay + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.2);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + delay);
+          osc.stop(ctx.currentTime + delay + 0.22);
+        });
+      } catch (e) {
+        // Ignore autoplay restriction errors silently
+      }
+    }
+
+    // =========================================================================
+    // 5. RENDERING FUNCTIONS FOR ALL 4 VIEWS
+    // =========================================================================
+    function renderAll() {
+      document.getElementById("global-date-input").value = selectedDate;
+      renderNavState();
+      renderTodayView();
+      renderWorkoutView();
+      renderDietView();
+      if (currentView === "progress") {
+        renderProgressView();
+      }
+    }
+
+    function renderNavState() {
+      // Desktop nav
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        const active = btn.dataset.nav === currentView;
+        btn.className = active
+          ? "nav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20"
+          : "nav-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 text-slate-400 hover:text-white hover:bg-slate-800/70";
+      });
+      // Mobile bottom nav
+      document.querySelectorAll(".nav-btn-mobile").forEach((btn) => {
+        const active = btn.dataset.nav === currentView;
+        btn.className = active
+          ? "nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-xl transition text-emerald-400 bg-emerald-500/10"
+          : "nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-xl transition text-slate-400 hover:text-slate-200";
+      });
+      // View visibility
+      ["today", "workout", "diet", "progress"].forEach((v) => {
+        const sec = document.getElementById(`view-${v}`);
+        if (sec) sec.classList.toggle("hidden", v !== currentView);
+      });
+    }
+
+    // -------------------- RENDER VIEW 1: TODAY --------------------
+    function renderTodayView() {
+      const log = getDayLog(selectedDate);
+      const totals = calcDailyDietTotals(log);
+
+      // 1) Calorie Ring & 532 Macro Bars
+      const kcalRounded = Math.round(totals.kcal);
+      const kcalPct = Math.min(100, (totals.kcal / TARGETS.kcal) * 100);
+      const circumference = 314.16;
+      const ring = document.getElementById("dash-kcal-ring");
+      ring.style.strokeDashoffset = circumference - (circumference * kcalPct) / 100;
+      // SVG elements have a read-only className (SVGAnimatedString), so use setAttribute("class", ...)
+      ring.setAttribute(
+        "class",
+        totals.kcal > TARGETS.kcal + 120
+          ? "text-amber-400 transition-all duration-500"
+          : "text-emerald-400 transition-all duration-500"
+      );
+
+      document.getElementById("dash-kcal-eaten").textContent = kcalRounded;
+      const remain = Math.round(TARGETS.kcal - totals.kcal);
+      const remainEl = document.getElementById("dash-kcal-remain");
+      remainEl.textContent = remain >= 0 ? `剩 ${remain} kcal` : `超出 ${Math.abs(remain)} kcal`;
+      remainEl.className = remain >= 0 ? "text-[10px] font-medium text-emerald-400 mt-0.5" : "text-[10px] font-medium text-amber-400 mt-0.5";
+
+      document.getElementById("dash-carb-val").textContent = totals.c.toFixed(1);
+      document.getElementById("dash-prot-val").textContent = totals.p.toFixed(1);
+      document.getElementById("dash-fat-val").textContent = totals.f.toFixed(1);
+      document.getElementById("dash-carb-bar").style.width = `${Math.min(100, (totals.c / TARGETS.carbs) * 100)}%`;
+      document.getElementById("dash-prot-bar").style.width = `${Math.min(100, (totals.p / TARGETS.protein) * 100)}%`;
+      document.getElementById("dash-fat-bar").style.width = `${Math.min(100, (totals.f / TARGETS.fat) * 100)}%`;
+
+      // 2) Today's Strength Split Quick-Switcher state
+      document.querySelectorAll(".dash-tpl-btn").forEach((btn) => {
+        const active = btn.dataset.dashTpl === log.strength.template;
+        btn.className = active
+          ? "dash-tpl-btn py-2.5 px-3 rounded-xl border text-xs font-bold transition text-left bg-sky-500 text-slate-950 border-sky-400 shadow-md shadow-sky-500/20"
+          : "dash-tpl-btn py-2.5 px-3 rounded-xl border text-xs font-bold transition text-left bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700";
+      });
+
+      // 3) Two-a-Day Timeline Checklist
+      const strengthStats = calcStrengthVolume(log);
+      const strengthDone = log.strength.completed || strengthStats.doneSets >= 3;
+      const wakeupDone = log.timelineManual.wakeupWater || log.waterMl >= 500;
+      const splitInfo = SPLIT_META[log.strength.template] || SPLIT_META.PUSH;
+      const lunchOpt = PROTEIN_OPTIONS[log.diet.meals.lunch.proteinType || "cunlv"];
+      const dinnerOpt = PROTEIN_OPTIONS[log.diet.meals.dinner.proteinType || "cunlv"];
+
+      const steps = [
+        {
+          id: "wakeup",
+          num: "01",
+          title: "起床空腹喝水 500ml",
+          sub: "Wake-up Hydration (prevent fasted fatigue)",
+          done: wakeupDone,
+          actionLabel: wakeupDone ? "已完成" : "+500ml",
+          onClick: () => {
+            if (!wakeupDone) {
+              log.waterMl += 500;
+              log.timelineManual.wakeupWater = true;
+              showToast("早起补水 +500ml 打卡成功！");
+            } else {
+              log.timelineManual.wakeupWater = !log.timelineManual.wakeupWater;
+            }
+            saveDayLog();
+          },
+        },
+        {
+          id: "cardio",
+          num: "02",
+          title: "早上空腹爬坡有氧（含热身）",
+          sub: `热身 ${log.cardio.warmup?.minutes || 5}m + 爬坡 ${log.cardio.incline}% · ${log.cardio.speed}km/h · ${log.cardio.duration}m`,
+          done: log.cardio.completed,
+          actionLabel: log.cardio.completed ? "查看记录" : "去记录",
+          onClick: () => {
+            currentWorkoutSubtab = "cardio";
+            switchView("workout");
+          },
+        },
+        {
+          id: "breakfast",
+          num: "03",
+          title: "早餐：燕麦 + 脱脂奶 + 鸡蛋",
+          sub: "Post-Cardio Breakfast (70g + 300ml + 3 eggs)",
+          done: log.diet.meals.breakfast.logged,
+          actionLabel: log.diet.meals.breakfast.logged ? "已吃" : "一键打卡",
+          onClick: () => {
+            log.diet.meals.breakfast.logged = !log.diet.meals.breakfast.logged;
+            showToast(log.diet.meals.breakfast.logged ? "早餐已打卡！" : "已取消早餐打卡");
+            saveDayLog();
+          },
+        },
+        {
+          id: "lunch",
+          num: "04",
+          title: `午餐：${lunchOpt.label} + 米饭 + 圆白菜`,
+          sub: "Pre-Workout Lunch (可在饮食页切换鸡胸/牛肉/豆腐)",
+          done: log.diet.meals.lunch.logged,
+          actionLabel: log.diet.meals.lunch.logged ? "已吃" : "一键打卡",
+          onClick: () => {
+            log.diet.meals.lunch.logged = !log.diet.meals.lunch.logged;
+            showToast(log.diet.meals.lunch.logged ? "午餐已打卡！" : "已取消午餐打卡");
+            saveDayLog();
+          },
+        },
+        {
+          id: "strength",
+          num: "05",
+          title: `下午力量训练：${splitInfo.nameZh}`,
+          sub: log.strength.template === "REST"
+            ? "今日为休息日 / Rest Day"
+            : `热身 ${log.strength.warmup?.minutes || 8}m · 已完成 ${strengthStats.doneSets} 组 (${strengthStats.vol} kg)`,
+          done: strengthDone || log.strength.template === "REST",
+          actionLabel: "去训练",
+          onClick: () => {
+            currentWorkoutSubtab = "strength";
+            switchView("workout");
+          },
+        },
+        {
+          id: "dinner",
+          num: "06",
+          title: `晚餐：${dinnerOpt.label} + 米饭 + 圆白菜`,
+          sub: "Post-Workout Dinner (力量练后高蛋白修复)",
+          done: log.diet.meals.dinner.logged,
+          actionLabel: log.diet.meals.dinner.logged ? "已吃" : "一键打卡",
+          onClick: () => {
+            log.diet.meals.dinner.logged = !log.diet.meals.dinner.logged;
+            showToast(log.diet.meals.dinner.logged ? "晚餐已打卡！" : "已取消晚餐打卡");
+            saveDayLog();
+          },
+        },
+      ];
+
+      const doneCount = steps.filter((s) => s.done).length;
+      document.getElementById("timeline-progress-badge").textContent = `${doneCount} / 6`;
+
+      const listEl = document.getElementById("timeline-list");
+      listEl.innerHTML = "";
+      steps.forEach((step) => {
+        const row = document.createElement("div");
+        row.className = `flex items-center justify-between gap-3 p-3 rounded-xl border transition ${
+          step.done
+            ? "bg-emerald-500/10 border-emerald-500/30"
+            : "bg-slate-950/70 border-slate-800 hover:border-slate-700"
+        }`;
+        row.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 ${
+              step.done ? "bg-emerald-500 text-slate-950" : "bg-slate-800 text-slate-400"
+            }">
+              ${step.done ? "✓" : step.num}
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-bold truncate ${step.done ? "text-emerald-200 line-through decoration-emerald-500/60" : "text-white"}">${step.title}</div>
+              <div class="text-[11px] text-slate-400 truncate">${step.sub}</div>
+            </div>
+          </div>
+          <button class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition active:scale-95 ${
+            step.done
+              ? "bg-slate-800 text-emerald-300 hover:bg-slate-700"
+              : "bg-slate-800 text-slate-200 hover:bg-emerald-500 hover:text-slate-950"
+          }">${step.actionLabel}</button>
+        `;
+        row.querySelector("button").addEventListener("click", step.onClick);
+        listEl.appendChild(row);
+      });
+
+      // 4) Morning Weight Card
+      const weightInput = document.getElementById("dash-weight-input");
+      if (document.activeElement !== weightInput) {
+        weightInput.value = log.weight !== null ? log.weight : "";
+      }
+      document.getElementById("dash-weight-today").textContent = log.weight !== null ? `${log.weight.toFixed(1)} kg` : "-- kg";
+      const avg7 = calcSevenDayWeightAvg(selectedDate);
+      document.getElementById("dash-weight-avg").textContent = avg7 !== null ? `${avg7.toFixed(2)} kg` : "-- kg";
+
+      // 5) Water Tracker
+      document.getElementById("dash-water-text").textContent = `${log.waterMl} / ${TARGETS.waterMl} ml`;
+      document.getElementById("dash-water-bar").style.width = `${Math.min(100, (log.waterMl / TARGETS.waterMl) * 100)}%`;
+    }
+
+    // Helper: Render any interactive warm-up checklist
+    function renderWarmupList(containerId, badgeId, minInputId, warmupObj) {
+      const minEl = document.getElementById(minInputId);
+      if (minEl && document.activeElement !== minEl) {
+        minEl.value = warmupObj.minutes ?? 5;
+      }
+      const items = warmupObj.items || [];
+      const doneCount = items.filter((it) => it.done).length;
+      const badgeEl = document.getElementById(badgeId);
+      if (badgeEl) {
+        badgeEl.textContent = doneCount === items.length && items.length > 0 ? `已热身 ✓ (${doneCount}/${items.length})` : `${doneCount} / ${items.length}`;
+        badgeEl.className = doneCount === items.length && items.length > 0
+          ? "px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+          : "px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-amber-300";
+      }
+
+      const listEl = document.getElementById(containerId);
+      if (!listEl) return;
+      listEl.innerHTML = "";
+      items.forEach((it, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `text-left flex items-center gap-2.5 p-2.5 rounded-xl border transition active:scale-[0.99] ${
+          it.done
+            ? "bg-emerald-500/10 border-emerald-500/40"
+            : "bg-slate-950/70 border-slate-800 hover:border-slate-700"
+        }`;
+        btn.innerHTML = `
+          <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 ${
+            it.done ? "bg-emerald-500 text-slate-950" : "bg-slate-800 text-slate-400"
+          }">${it.done ? "✓" : idx + 1}</span>
+          <div class="min-w-0">
+            <div class="text-xs font-bold truncate ${it.done ? "text-emerald-200 line-through decoration-emerald-500/60" : "text-white"}">${it.nameZh}</div>
+            <div class="text-[10px] text-slate-400 truncate">${it.nameEn}</div>
+          </div>
+        `;
+        btn.addEventListener("click", () => {
+          it.done = !it.done;
+          saveDayLog();
+        });
+        listEl.appendChild(btn);
+      });
+    }
+
+    // -------------------- RENDER VIEW 2: WORKOUT --------------------
+    function renderWorkoutView() {
+      const log = getDayLog(selectedDate);
+
+      // Subtab styles
+      const cardioTab = document.getElementById("subtab-cardio");
+      const strengthTab = document.getElementById("subtab-strength");
+      const isCardio = currentWorkoutSubtab === "cardio";
+
+      cardioTab.className = isCardio
+        ? "workout-subtab py-3 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20"
+        : "workout-subtab py-3 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-400 hover:text-white";
+
+      strengthTab.className = !isCardio
+        ? "workout-subtab py-3 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-sky-500 text-slate-950 shadow-md shadow-sky-500/20"
+        : "workout-subtab py-3 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-400 hover:text-white";
+
+      document.getElementById("panel-cardio").classList.toggle("hidden", !isCardio);
+      document.getElementById("panel-strength").classList.toggle("hidden", isCardio);
+
+      // --- Render Cardio Panel ---
+      document.querySelectorAll(".phase-btn").forEach((btn) => {
+        const active = Number(btn.dataset.phase) === Number(log.cardio.phase);
+        btn.className = active
+          ? "phase-btn text-left p-4 rounded-xl border transition bg-emerald-500/15 border-emerald-400 shadow-md shadow-emerald-500/10"
+          : "phase-btn text-left p-4 rounded-xl border transition bg-slate-950/70 border-slate-800 hover:border-slate-700";
+      });
+
+      // Pre-Cardio Warm-up
+      if (!log.cardio.warmup) log.cardio.warmup = cloneWarmup("CARDIO");
+      renderWarmupList("cardio-warmup-list", "cardio-warmup-badge", "cardio-warmup-min", log.cardio.warmup);
+
+      const setIfUnfocused = (id, val) => {
+        const el = document.getElementById(id);
+        if (el && document.activeElement !== el) el.value = val;
+      };
+      setIfUnfocused("cardio-incline", log.cardio.incline);
+      setIfUnfocused("cardio-speed", log.cardio.speed);
+      setIfUnfocused("cardio-duration", log.cardio.duration);
+      setIfUnfocused("cardio-hr", log.cardio.avgHr);
+      setIfUnfocused("cardio-notes", log.cardio.notes || "");
+
+      const donePill = document.getElementById("cardio-done-pill");
+      const btnDoneCardio = document.getElementById("btn-complete-cardio");
+      if (log.cardio.completed) {
+        donePill.textContent = "已完成打卡 ✓ / Completed";
+        donePill.className = "self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+        btnDoneCardio.textContent = "已打卡 ✓ (点击更新或取消)";
+      } else {
+        donePill.textContent = "未打卡 / Pending";
+        donePill.className = "self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-400";
+        btnDoneCardio.textContent = "完成空腹爬坡打卡 / Complete Cardio";
+      }
+
+      // --- Render Strength Panel ---
+      document.querySelectorAll(".tpl-btn").forEach((btn) => {
+        const active = btn.dataset.tpl === log.strength.template;
+        btn.className = active
+          ? "tpl-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition bg-sky-500 text-slate-950 border-sky-400 shadow-md shadow-sky-500/20"
+          : "tpl-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700";
+      });
+
+      const { vol, doneSets } = calcStrengthVolume(log);
+      document.getElementById("strength-volume-pill").textContent = `${vol.toLocaleString()} kg · ${doneSets} 组`;
+
+      // Pre-Strength Warm-up Card
+      const warmupCard = document.getElementById("strength-warmup-card");
+      if (log.strength.template === "REST") {
+        warmupCard.classList.add("hidden");
+      } else {
+        warmupCard.classList.remove("hidden");
+        const wpPreset = WARMUP_PRESETS[log.strength.template] || WARMUP_PRESETS.PUSH;
+        document.getElementById("strength-warmup-title").textContent = `${wpPreset.titleZh} / Pre-Lift Warm-up`;
+        document.getElementById("strength-warmup-sub").textContent = wpPreset.subZh;
+        if (!log.strength.warmup || !Array.isArray(log.strength.warmup.items) || !log.strength.warmup.items.length) {
+          log.strength.warmup = cloneWarmup(log.strength.template);
+        }
+        renderWarmupList("strength-warmup-list", "strength-warmup-badge", "strength-warmup-min", log.strength.warmup);
+      }
+
+      const exContainer = document.getElementById("strength-exercises-container");
+      const actionsBar = document.getElementById("strength-actions-bar");
+      exContainer.innerHTML = "";
+
+      if (log.strength.template === "REST" && log.strength.exercises.length === 0) {
+        actionsBar.classList.add("hidden");
+        exContainer.innerHTML = `
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-8 text-center space-y-2">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-xl">🌿</div>
+            <h3 class="text-base font-bold text-white">今日为力量休息日 / Strength Rest Day</h3>
+            <p class="text-xs text-slate-400 max-w-md mx-auto">5–6 练周期中给神经与肌腱留出恢复日非常重要，今天可以专注日常散步、泡沫轴放松和保持 532 饮食达标。如果想加练，点击上方即可随时切换胸 / 背 / 腿。</p>
+          </div>
+        `;
+      } else {
+        actionsBar.classList.remove("hidden");
+        log.strength.exercises.forEach((ex, exIdx) => {
+          const card = document.createElement("div");
+          card.className = "bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3";
+
+          const setsHtml = ex.sets.map((s, sIdx) => `
+            <tr class="border-t border-slate-800/80 ${s.done ? "bg-sky-500/10" : ""}">
+              <td class="py-2 px-1 text-center text-xs font-bold text-slate-400">${sIdx + 1}</td>
+              <td class="py-2 px-1">
+                <input type="number" step="0.5" min="0" value="${s.weight}" data-ex="${exIdx}" data-set="${sIdx}" data-field="weight"
+                  class="set-input w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-center text-xs sm:text-sm font-bold text-white focus:outline-none focus:border-sky-400" />
+              </td>
+              <td class="py-2 px-1">
+                <input type="number" step="1" min="0" value="${s.reps}" data-ex="${exIdx}" data-set="${sIdx}" data-field="reps"
+                  class="set-input w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-center text-xs sm:text-sm font-bold text-white focus:outline-none focus:border-sky-400" />
+              </td>
+              <td class="py-2 px-1">
+                <input type="number" step="0.5" min="1" max="10" value="${s.rpe}" data-ex="${exIdx}" data-set="${sIdx}" data-field="rpe"
+                  class="set-input w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-center text-xs sm:text-sm font-semibold text-amber-300 focus:outline-none focus:border-amber-400" />
+              </td>
+              <td class="py-2 px-1 text-center">
+                <button data-ex="${exIdx}" data-set="${sIdx}" class="set-done-btn w-8 h-8 rounded-lg font-bold text-sm transition active:scale-90 ${
+                  s.done ? "bg-sky-500 text-slate-950" : "bg-slate-800 text-slate-400 hover:bg-slate-700"
+                }">✓</button>
+              </td>
+              <td class="py-2 px-1 text-center">
+                <button data-ex="${exIdx}" data-set="${sIdx}" class="set-del-btn text-slate-500 hover:text-rose-400 p-1 text-xs" title="Delete Set">✕</button>
+              </td>
+            </tr>
+          `).join("");
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-white">${ex.nameZh}</h3>
+                <p class="text-[11px] text-slate-400">${ex.nameEn || "Custom Exercise"}</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button data-ex="${exIdx}" class="add-set-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-400 transition">+ 加组</button>
+                <button data-ex="${exIdx}" class="del-ex-btn px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-xs text-slate-400 hover:text-rose-400 transition">删除</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full table-fixed">
+                <thead>
+                  <tr class="text-[11px] text-slate-400">
+                    <th class="w-10 py-1.5 text-center">组</th>
+                    <th class="py-1.5 text-center">重量 (kg)</th>
+                    <th class="py-1.5 text-center">次数 Reps</th>
+                    <th class="w-16 py-1.5 text-center">RPE</th>
+                    <th class="w-12 py-1.5 text-center">完成</th>
+                    <th class="w-8 py-1.5 text-center"></th>
+                  </tr>
+                </thead>
+                <tbody>${setsHtml}</tbody>
+              </table>
+            </div>
+          `;
+          exContainer.appendChild(card);
+        });
+
+        // Wire up exercise table listeners
+        exContainer.querySelectorAll(".set-input").forEach((inp) => {
+          inp.addEventListener("change", (e) => {
+            const { ex, set, field } = e.target.dataset;
+            log.strength.exercises[ex].sets[set][field] = Number(e.target.value) || 0;
+            saveDayLog();
+          });
+        });
+
+        exContainer.querySelectorAll(".set-done-btn").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            const { ex, set } = e.currentTarget.dataset;
+            const targetSet = log.strength.exercises[ex].sets[set];
+            targetSet.done = !targetSet.done;
+            if (targetSet.done) {
+              startRestTimer(restTotalSec);
+              showToast(`第 ${Number(set) + 1} 组完成！已自动开启 ${restTotalSec}s 组间休息`, "sky");
+            }
+            saveDayLog();
+          });
+        });
+
+        exContainer.querySelectorAll(".set-del-btn").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            const { ex, set } = e.currentTarget.dataset;
+            log.strength.exercises[ex].sets.splice(Number(set), 1);
+            saveDayLog();
+          });
+        });
+
+        exContainer.querySelectorAll(".add-set-btn").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            const ex = log.strength.exercises[Number(e.currentTarget.dataset.ex)];
+            const last = ex.sets[ex.sets.length - 1] || { weight: 20, reps: 12, rpe: 7 };
+            ex.sets.push({ weight: last.weight, reps: last.reps, rpe: last.rpe, done: false });
+            saveDayLog();
+          });
+        });
+
+        exContainer.querySelectorAll(".del-ex-btn").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            log.strength.exercises.splice(Number(e.currentTarget.dataset.ex), 1);
+            saveDayLog();
+          });
+        });
+      }
+
+      const btnCompleteStrength = document.getElementById("btn-complete-strength");
+      btnCompleteStrength.textContent = log.strength.completed
+        ? "力量训练已打卡 ✓ (点击取消)"
+        : "完成今日力量训练打卡 / Complete Strength Session";
+    }
+
+    // -------------------- RENDER VIEW 3: DIET --------------------
+    function renderDietView() {
+      const log = getDayLog(selectedDate);
+      const totals = calcDailyDietTotals(log);
+
+      document.getElementById("diet-sum-kcal").textContent = Math.round(totals.kcal);
+      document.getElementById("diet-sum-carb").textContent = totals.c.toFixed(1);
+      document.getElementById("diet-sum-prot").textContent = totals.p.toFixed(1);
+      document.getElementById("diet-sum-fat").textContent = totals.f.toFixed(1);
+
+      const container = document.getElementById("diet-meals-container");
+      container.innerHTML = "";
+
+      const presetTemplate = createPresetMeals();
+
+      ["breakfast", "lunch", "dinner"].forEach((mealKey) => {
+        const meal = log.diet.meals[mealKey];
+        const m = calcMealMacros(meal);
+        const isEditing = expandedMealEditors[mealKey];
+        const isMainProteinMeal = mealKey === "lunch" || mealKey === "dinner";
+        const currentProtein = meal.proteinType || "cunlv";
+
+        const summaryList = meal.items
+          .map((it) => `${INGREDIENT_DB[it.key]?.nameZh || it.key} <strong>${it.grams}${INGREDIENT_DB[it.key]?.unit || "g"}</strong>`)
+          .join(" · ");
+
+        const proteinSwitcherHtml = isMainProteinMeal
+          ? `
+            <div class="mt-2.5 pt-2.5 border-t border-slate-800/70 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] text-slate-400 mr-1">主蛋白选择:</span>
+                ${["cunlv", "beef", "tofu"].map((pKey) => {
+                  const active = currentProtein === pKey;
+                  return `<button data-meal="${mealKey}" data-protein="${pKey}" class="protein-swap-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition active:scale-95 ${
+                    active
+                      ? "bg-sky-500 text-slate-950 border-sky-400 shadow-sm"
+                      : "bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500"
+                  }">${PROTEIN_OPTIONS[pKey].label}</button>`;
+                }).join("")}
+              </div>
+              <p class="text-[10px] text-slate-400">${PROTEIN_OPTIONS[currentProtein].hint}</p>
+            </div>
+          `
+          : "";
+
+        const card = document.createElement("div");
+        card.className = `rounded-2xl border p-4 sm:p-5 transition ${
+          meal.logged
+            ? "bg-emerald-950/20 border-emerald-500/40"
+            : "bg-slate-900/90 border-slate-800"
+        }`;
+
+        const editorRows = meal.items.map((it, idx) => {
+          const info = INGREDIENT_DB[it.key];
+          const im = calcIngredientMacros(it.key, it.grams);
+          return `
+            <div class="grid grid-cols-12 items-center gap-2 py-2 border-t border-slate-800/80 text-xs">
+              <div class="col-span-5">
+                <div class="font-semibold text-white">${info.nameZh}</div>
+                <div class="text-[10px] text-slate-400">${info.nameEn}</div>
+              </div>
+              <div class="col-span-3 flex items-center gap-1">
+                <input type="number" step="1" min="0" value="${it.grams}" data-meal="${mealKey}" data-idx="${idx}"
+                  class="diet-gram-input w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-center font-bold text-white focus:outline-none focus:border-emerald-400" />
+                <span class="text-[10px] text-slate-400">${info.unit}</span>
+              </div>
+              <div class="col-span-4 text-right font-mono text-[11px] text-slate-300">
+                <span class="text-emerald-400 font-bold">${Math.round(im.kcal)}</span> kcal<br/>
+                <span class="text-amber-300">C${im.c.toFixed(0)}</span> <span class="text-sky-400">P${im.p.toFixed(0)}</span> <span class="text-rose-400">F${im.f.toFixed(0)}</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        card.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-sm sm:text-base font-bold text-white">${meal.titleZh}</h3>
+                <span class="text-[11px] text-slate-400">${meal.titleEn}</span>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">${summaryList}</p>
+              <div class="flex flex-wrap items-center gap-2 pt-1 text-xs font-mono">
+                <span class="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-emerald-400 font-bold">${Math.round(m.kcal)} kcal</span>
+                <span class="text-amber-300">碳水 ${m.c.toFixed(1)}g</span>
+                <span class="text-sky-400">蛋白 ${m.p.toFixed(1)}g</span>
+                <span class="text-rose-400">脂肪 ${m.f.toFixed(1)}g</span>
+              </div>
+              ${proteinSwitcherHtml}
+            </div>
+            <div class="flex items-center gap-2 shrink-0 self-start sm:self-center">
+              <button data-meal="${mealKey}" class="toggle-edit-meal px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition">
+                ${isEditing ? "收起克重" : "改克重 / Edit"}
+              </button>
+              <button data-meal="${mealKey}" class="toggle-log-meal px-4 py-2 rounded-xl text-xs font-extrabold transition active:scale-95 ${
+                meal.logged
+                  ? "bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20"
+                  : "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500 hover:text-slate-950"
+              }">
+                ${meal.logged ? "已打卡 ✓" : "一键打卡"}
+              </button>
+            </div>
+          </div>
+
+          <div class="${isEditing ? "mt-4 pt-2" : "hidden"}">
+            ${editorRows}
+            <div class="flex justify-end pt-2">
+              <button data-meal="${mealKey}" class="reset-meal-preset text-[11px] text-slate-400 hover:text-amber-300 transition">↺ 恢复当前蛋白标准 532 预设克重</button>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      // Bind Meal Buttons
+      container.querySelectorAll(".protein-swap-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          const { meal: mk, protein: pKey } = e.currentTarget.dataset;
+          const meal = log.diet.meals[mk];
+          meal.proteinType = pKey;
+          meal.items = PROTEIN_OPTIONS[pKey].items();
+          showToast(`${mk === "lunch" ? "午餐" : "晚餐"}已切换为「${PROTEIN_OPTIONS[pKey].label}」并校准生米与油`, "sky");
+          saveDayLog();
+        });
+      });
+
+      container.querySelectorAll(".toggle-log-meal").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          const mk = e.currentTarget.dataset.meal;
+          const meal = log.diet.meals[mk];
+          meal.logged = !meal.logged;
+          showToast(meal.logged ? `${meal.titleZh} 已打卡！` : `已取消 ${meal.titleZh}`);
+          saveDayLog();
+        });
+      });
+
+      container.querySelectorAll(".toggle-edit-meal").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          const mk = e.currentTarget.dataset.meal;
+          expandedMealEditors[mk] = !expandedMealEditors[mk];
+          renderDietView();
+        });
+      });
+
+      container.querySelectorAll(".diet-gram-input").forEach((inp) => {
+        inp.addEventListener("change", (e) => {
+          const { meal, idx } = e.target.dataset;
+          log.diet.meals[meal].items[Number(idx)].grams = Math.max(0, Number(e.target.value) || 0);
+          saveDayLog();
+        });
+      });
+
+      container.querySelectorAll(".reset-meal-preset").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          const mk = e.currentTarget.dataset.meal;
+          if (mk === "lunch" || mk === "dinner") {
+            const pKey = log.diet.meals[mk].proteinType || "cunlv";
+            log.diet.meals[mk].items = PROTEIN_OPTIONS[pKey].items();
+          } else {
+            log.diet.meals[mk].items = presetTemplate[mk].items;
+          }
+          showToast("已恢复标准 532 预设克重");
+          saveDayLog();
+        });
+      });
+
+      // Render Custom Items
+      const customList = document.getElementById("custom-foods-list");
+      customList.innerHTML = "";
+      if (!log.diet.customItems.length) {
+        customList.innerHTML = `<div class="text-xs text-slate-500 py-3 text-center">今日暂无额外加餐，保持 3 顿正餐即可完美达标 2100 kcal。</div>`;
+      } else {
+        log.diet.customItems.forEach((item, idx) => {
+          const kcal = Math.round(item.carbs * 4 + item.protein * 4 + item.fat * 9);
+          const row = document.createElement("div");
+          row.className = "flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-950 border border-slate-800";
+          row.innerHTML = `
+            <div>
+              <div class="text-xs sm:text-sm font-bold text-white">${item.name}</div>
+              <div class="text-[11px] font-mono text-slate-400">
+                <span class="text-emerald-400 font-bold">${kcal} kcal</span> · C ${item.carbs}g · P ${item.protein}g · F ${item.fat}g
+              </div>
+            </div>
+            <button data-idx="${idx}" class="del-custom-food px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-xs text-slate-400 hover:text-rose-400 transition">删除</button>
+          `;
+          row.querySelector(".del-custom-food").addEventListener("click", () => {
+            log.diet.customItems.splice(idx, 1);
+            showToast("已删除该自定义食物");
+            saveDayLog();
+          });
+          customList.appendChild(row);
+        });
+      }
+    }
+
+    // -------------------- RENDER VIEW 4: PROGRESS & TRENDS --------------------
+    function renderProgressView() {
+      // Last 7 days metrics ending on selectedDate
+      let cardioCount = 0;
+      let strengthCount = 0;
+      let totalVol = 0;
+      let kcalSum = 0;
+      let kcalDays = 0;
+
+      for (let i = 0; i < 7; i++) {
+        const dStr = shiftDateStr(selectedDate, -i);
+        const l = allLogs[dStr];
+        if (!l) continue;
+        if (l.cardio?.completed) cardioCount++;
+        const st = calcStrengthVolume(l);
+        if (l.strength?.completed || st.doneSets >= 3) strengthCount++;
+        totalVol += st.vol;
+        const dt = calcDailyDietTotals(l);
+        if (dt.kcal > 0) {
+          kcalSum += dt.kcal;
+          kcalDays++;
+        }
+      }
+
+      document.getElementById("stat-cardio-count").textContent = `${cardioCount} 次`;
+      document.getElementById("stat-strength-count").textContent = `${strengthCount} 次`;
+      document.getElementById("stat-total-volume").textContent = `${totalVol.toLocaleString()} kg`;
+      document.getElementById("stat-avg-kcal").textContent = kcalDays ? `${Math.round(kcalSum / kcalDays)} kcal` : "0 kcal";
+
+      // Prepare Chart Data (all dates with weight sorted chronologically)
+      const sortedDates = Object.keys(allLogs).sort();
+      const weightDates = sortedDates.filter((d) => typeof allLogs[d].weight === 'number' && !isNaN(allLogs[d].weight));
+      const labels = weightDates.map((d) => d.slice(5)); // MM-DD
+      const dailyWeights = weightDates.map((d) => allLogs[d].weight);
+      const movingAvgs = weightDates.map((d) => {
+        const avg = calcSevenDayWeightAvg(d);
+        return avg !== null ? Number(avg.toFixed(2)) : null;
+      });
+
+      renderWeightChart(labels, dailyWeights, movingAvgs);
+
+      // Render Recent History List (newest first)
+      const histEl = document.getElementById("history-logs-list");
+      histEl.innerHTML = "";
+      const activeDates = sortedDates
+        .filter((d) => {
+          const l = allLogs[d];
+          const dt = calcDailyDietTotals(l);
+          const st = calcStrengthVolume(l);
+          return l.weight !== null || dt.kcal > 0 || l.cardio?.completed || st.doneSets > 0 || l.waterMl > 0;
+        })
+        .reverse();
+
+      if (!activeDates.length) {
+        histEl.innerHTML = `<div class="text-xs text-slate-500 py-4 text-center">暂无打卡记录。你可以先在“今日日程”记录体重与饮食，或点击上方“加载7天演示数据”预览趋势图。</div>`;
+        return;
+      }
+
+      activeDates.forEach((dStr) => {
+        const l = allLogs[dStr];
+        const dt = calcDailyDietTotals(l);
+        const st = calcStrengthVolume(l);
+        const spInfo = SPLIT_META[l.strength?.template] || SPLIT_META.REST;
+        const row = document.createElement("button");
+        row.className = "w-full text-left flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-emerald-500/40 transition";
+        row.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold font-mono text-white">${dStr}</span>
+            <span class="text-xs font-bold text-sky-400">${l.weight !== null ? l.weight.toFixed(1) + " kg" : "未称重"}</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-[11px]">
+            <span class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-amber-300 font-mono">${Math.round(dt.kcal)} kcal</span>
+            <span class="px-2 py-0.5 rounded-md ${l.cardio?.completed ? "bg-emerald-500/15 text-emerald-300" : "bg-slate-900 text-slate-500"}">
+              ${l.cardio?.completed ? `爬坡 ${l.cardio.duration}m ✓` : "无爬坡"}
+            </span>
+            <span class="px-2 py-0.5 rounded-md ${(l.strength?.completed || st.doneSets > 0) ? "bg-sky-500/15 text-sky-300" : "bg-slate-900 text-slate-500"}">
+              ${(l.strength?.completed || st.doneSets > 0) ? `${spInfo.shortZh} ${st.vol}kg ✓` : "未练力量"}
+            </span>
+          </div>
+        `;
+        row.addEventListener("click", () => {
+          selectedDate = dStr;
+          switchView("today");
+          showToast(`已切换至 ${dStr}`);
+        });
+        histEl.appendChild(row);
+      });
+    }
+
+    function renderWeightChart(labels, dailyData, avgData) {
+      const ctx = document.getElementById("weight-chart-canvas").getContext("2d");
+      if (weightChartInstance) {
+        weightChartInstance.destroy();
+      }
+
+      weightChartInstance = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: labels.length ? labels : ["暂无数据"],
+          datasets: [
+            {
+              label: "每日体重 Daily (kg)",
+              data: dailyData.length ? dailyData : [],
+              borderColor: "#34d399",
+              backgroundColor: "rgba(52, 211, 153, 0.15)",
+              borderWidth: 2,
+              pointRadius: 4,
+              pointBackgroundColor: "#34d399",
+              tension: 0.25,
+            },
+            {
+              label: "7日滚动均值 7-Day Avg (kg)",
+              data: avgData.length ? avgData : [],
+              borderColor: "#38bdf8",
+              backgroundColor: "rgba(56, 189, 248, 0.1)",
+              borderWidth: 3,
+              borderDash: [5, 3],
+              pointRadius: 3,
+              pointBackgroundColor: "#38bdf8",
+              tension: 0.35,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: {
+              labels: { color: "#cbd5e1", font: { size: 11 } },
+            },
+          },
+          scales: {
+            x: {
+              ticks: { color: "#94a3b8", font: { size: 11 } },
+              grid: { color: "rgba(148, 163, 184, 0.08)" },
+            },
+            y: {
+              ticks: { color: "#94a3b8", font: { size: 11 } },
+              grid: { color: "rgba(148, 163, 184, 0.08)" },
+            },
+          },
+        },
+      });
+    }
+
+    // =========================================================================
+    // 6. REST TIMER ENGINE (STRENGTH VIEW)
+    // =========================================================================
+    function updateRestTimerUI() {
+      const m = String(Math.floor(restRemainSec / 60)).padStart(2, '0');
+      const s = String(restRemainSec % 60).padStart(2, '0');
+      document.getElementById("rest-timer-display").textContent = `${m}:${s}`;
+      const pct = restTotalSec > 0 ? (restRemainSec / restTotalSec) * 100 : 0;
+      document.getElementById("rest-timer-bar").style.width = `${pct}%`;
+      document.getElementById("btn-rest-toggle").textContent = restRunning ? "暂停" : "开始";
+    }
+
+    function startRestTimer(seconds) {
+      clearInterval(restInterval);
+      if (typeof seconds === "number") {
+        restTotalSec = seconds;
+        restRemainSec = seconds;
+      }
+      if (restRemainSec <= 0) restRemainSec = restTotalSec;
+      restRunning = true;
+      updateRestTimerUI();
+      restInterval = setInterval(() => {
+        restRemainSec--;
+        if (restRemainSec <= 0) {
+          restRemainSec = 0;
+          restRunning = false;
+          clearInterval(restInterval);
+          playGentleBeep();
+          showToast("组间休息结束！准备下一组 / Rest Complete!", "amber");
+        }
+        updateRestTimerUI();
+      }, 1000);
+    }
+
+    function toggleRestTimer() {
+      if (restRunning) {
+        clearInterval(restInterval);
+        restRunning = false;
+        updateRestTimerUI();
+      } else {
+        startRestTimer();
+      }
+    }
+
+    // =========================================================================
+    // 7. EVENT LISTENERS & NAVIGATION WIRING
+    // =========================================================================
+    function switchView(viewName) {
+      currentView = viewName;
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function bindEvents() {
+      // Navigation buttons
+      document.querySelectorAll("[data-nav]").forEach((btn) => {
+        btn.addEventListener("click", () => switchView(btn.dataset.nav));
+      });
+      document.querySelectorAll("[data-jump]").forEach((btn) => {
+        btn.addEventListener("click", () => switchView(btn.dataset.jump));
+      });
+
+      // Global Date Controls
+      document.getElementById("prev-date-btn").addEventListener("click", () => {
+        selectedDate = shiftDateStr(selectedDate, -1);
+        renderAll();
+      });
+      document.getElementById("next-date-btn").addEventListener("click", () => {
+        selectedDate = shiftDateStr(selectedDate, 1);
+        renderAll();
+      });
+      document.getElementById("jump-today-btn").addEventListener("click", () => {
+        selectedDate = getLocalTodayStr();
+        renderAll();
+      });
+      document.getElementById("global-date-input").addEventListener("change", (e) => {
+        if (e.target.value) {
+          selectedDate = e.target.value;
+          renderAll();
+        }
+      });
+
+      // Helper to switch strength split from either Dashboard or Workout tab
+      const applyStrengthTemplate = (tpl) => {
+        const log = getDayLog(selectedDate);
+        log.strength.template = tpl;
+        log.strength.warmup = cloneWarmup(tpl);
+        log.strength.exercises = cloneExercises(tpl);
+        log.strength.completed = false;
+        const meta = SPLIT_META[tpl] || SPLIT_META.REST;
+        showToast(tpl === "REST" ? "已切换为休息日" : `已切换今日力量为「${meta.nameZh}」并载入专属热身`, "sky");
+        saveDayLog();
+      };
+
+      // Today View Quick Split Switcher
+      document.querySelectorAll(".dash-tpl-btn").forEach((btn) => {
+        btn.addEventListener("click", () => applyStrengthTemplate(btn.dataset.dashTpl));
+      });
+      document.getElementById("dash-go-strength").addEventListener("click", () => {
+        currentWorkoutSubtab = "strength";
+        switchView("workout");
+      });
+
+      // Warm-up Duration Inputs
+      document.getElementById("cardio-warmup-min").addEventListener("change", (e) => {
+        const log = getDayLog(selectedDate);
+        if (!log.cardio.warmup) log.cardio.warmup = cloneWarmup("CARDIO");
+        log.cardio.warmup.minutes = Math.max(0, Number(e.target.value) || 0);
+        saveDayLog();
+      });
+      document.getElementById("strength-warmup-min").addEventListener("change", (e) => {
+        const log = getDayLog(selectedDate);
+        if (!log.strength.warmup) log.strength.warmup = cloneWarmup(log.strength.template);
+        log.strength.warmup.minutes = Math.max(0, Number(e.target.value) || 0);
+        saveDayLog();
+      });
+
+      // Weight Save
+      document.getElementById("btn-save-weight").addEventListener("click", () => {
+        const val = parseFloat(document.getElementById("dash-weight-input").value);
+        if (isNaN(val) || val < 30 || val > 250) {
+          showToast("请输入有效的体重数值 (kg)", "amber");
+          return;
+        }
+        const log = getDayLog(selectedDate);
+        log.weight = Number(val.toFixed(1));
+        showToast(`已记录今日体重 ${log.weight} kg`, "sky");
+        saveDayLog();
+      });
+
+      // Water Intake Buttons
+      document.querySelectorAll(".water-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const delta = Number(btn.dataset.water);
+          const log = getDayLog(selectedDate);
+          log.waterMl = Math.max(0, log.waterMl + delta);
+          if (log.waterMl >= 500) log.timelineManual.wakeupWater = true;
+          saveDayLog();
+        });
+      });
+      document.getElementById("btn-reset-water").addEventListener("click", () => {
+        const log = getDayLog(selectedDate);
+        log.waterMl = 0;
+        log.timelineManual.wakeupWater = false;
+        saveDayLog();
+      });
+
+      // Workout Subtabs
+      document.getElementById("subtab-cardio").addEventListener("click", () => {
+        currentWorkoutSubtab = "cardio";
+        renderWorkoutView();
+      });
+      document.getElementById("subtab-strength").addEventListener("click", () => {
+        currentWorkoutSubtab = "strength";
+        renderWorkoutView();
+      });
+
+      // Cardio Phase Buttons
+      document.querySelectorAll(".phase-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = Number(btn.dataset.phase);
+          const log = getDayLog(selectedDate);
+          log.cardio.phase = p;
+          log.cardio.incline = CARDIO_PHASES[p].incline;
+          log.cardio.speed = CARDIO_PHASES[p].speed;
+          log.cardio.duration = CARDIO_PHASES[p].duration;
+          showToast(`已切换至 ${CARDIO_PHASES[p].label} 推荐参数`);
+          saveDayLog();
+        });
+      });
+
+      // Save / Complete Cardio
+      const readCardioInputs = () => {
+        const log = getDayLog(selectedDate);
+        log.cardio.incline = Number(document.getElementById("cardio-incline").value) || 0;
+        log.cardio.speed = Number(document.getElementById("cardio-speed").value) || 0;
+        log.cardio.duration = Number(document.getElementById("cardio-duration").value) || 0;
+        log.cardio.avgHr = Number(document.getElementById("cardio-hr").value) || 0;
+        log.cardio.notes = document.getElementById("cardio-notes").value.trim();
+        return log;
+      };
+      document.getElementById("btn-complete-cardio").addEventListener("click", () => {
+        const log = readCardioInputs();
+        log.cardio.completed = !log.cardio.completed;
+        showToast(log.cardio.completed ? "早空腹爬坡打卡成功！记得拉伸小腿吃早餐" : "已取消爬坡打卡状态");
+        saveDayLog();
+      });
+      document.getElementById("btn-save-cardio-draft").addEventListener("click", () => {
+        readCardioInputs();
+        showToast("爬坡参数已保存");
+        saveDayLog();
+      });
+
+      // Strength Template Switcher
+      document.querySelectorAll(".tpl-btn").forEach((btn) => {
+        btn.addEventListener("click", () => applyStrengthTemplate(btn.dataset.tpl));
+      });
+
+      // Complete Strength Button
+      document.getElementById("btn-complete-strength").addEventListener("click", () => {
+        const log = getDayLog(selectedDate);
+        log.strength.completed = !log.strength.completed;
+        showToast(log.strength.completed ? "下午力量训练打卡完成！记得吃练后晚餐" : "已取消力量打卡状态", "sky");
+        saveDayLog();
+      });
+
+      // Rest Timer Controls
+      document.querySelectorAll(".rest-preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          startRestTimer(Number(btn.dataset.rest));
+        });
+      });
+      document.getElementById("btn-rest-toggle").addEventListener("click", toggleRestTimer);
+      document.getElementById("btn-rest-reset").addEventListener("click", () => {
+        clearInterval(restInterval);
+        restRunning = false;
+        restRemainSec = restTotalSec;
+        updateRestTimerUI();
+      });
+
+      // Custom Food Modal
+      const foodModal = document.getElementById("modal-custom-food");
+      const openFoodModal = () => {
+        foodModal.classList.remove("hidden");
+        foodModal.classList.add("flex");
+      };
+      const closeFoodModal = () => {
+        foodModal.classList.add("hidden");
+        foodModal.classList.remove("flex");
+      };
+      document.getElementById("btn-open-custom-food").addEventListener("click", openFoodModal);
+      document.getElementById("btn-open-custom-food-2").addEventListener("click", openFoodModal);
+      document.getElementById("close-food-modal").addEventListener("click", closeFoodModal);
+
+      const updateCustomFoodPreview = () => {
+        const c = Number(document.getElementById("cf-carbs").value) || 0;
+        const p = Number(document.getElementById("cf-prot").value) || 0;
+        const f = Number(document.getElementById("cf-fat").value) || 0;
+        document.getElementById("cf-preview-kcal").textContent = `${Math.round(c * 4 + p * 4 + f * 9)} kcal`;
+      };
+      ["cf-carbs", "cf-prot", "cf-fat"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", updateCustomFoodPreview);
+      });
+
+      const QUICK_FOODS = {
+        beef:   { name: "瘦牛肉 (100g生重)", c: 0, p: 21.0, f: 4.5 },
+        tofu:   { name: "北豆腐 (150g)", c: 2.9, p: 18.3, f: 7.2 },
+        tuna:   { name: "水浸金枪鱼 (100g)", c: 0, p: 25.0, f: 1.0 },
+        whey:   { name: "乳清蛋白粉 (1勺 30g)", c: 3.0, p: 24.0, f: 1.5 },
+        banana: { name: "香蕉 (1根 100g)", c: 22.8, p: 1.1, f: 0.3 },
+      };
+      document.querySelectorAll("#quick-food-presets button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const f = QUICK_FOODS[btn.dataset.preset];
+          document.getElementById("cf-name").value = f.name;
+          document.getElementById("cf-carbs").value = f.c;
+          document.getElementById("cf-prot").value = f.p;
+          document.getElementById("cf-fat").value = f.f;
+          updateCustomFoodPreview();
+        });
+      });
+
+      document.getElementById("btn-submit-custom-food").addEventListener("click", () => {
+        const name = document.getElementById("cf-name").value.trim();
+        const carbs = Number(document.getElementById("cf-carbs").value) || 0;
+        const protein = Number(document.getElementById("cf-prot").value) || 0;
+        const fat = Number(document.getElementById("cf-fat").value) || 0;
+        if (!name) {
+          showToast("请输入食物名称", "amber");
+          return;
+        }
+        const log = getDayLog(selectedDate);
+        log.diet.customItems.push({ id: Date.now().toString(), name, carbs, protein, fat });
+        document.getElementById("cf-name").value = "";
+        document.getElementById("cf-carbs").value = 0;
+        document.getElementById("cf-prot").value = 0;
+        document.getElementById("cf-fat").value = 0;
+        updateCustomFoodPreview();
+        closeFoodModal();
+        showToast(`已添加「${name}」到今日饮食`);
+        saveDayLog();
+      });
+
+      // Custom Exercise Modal
+      const exModal = document.getElementById("modal-custom-ex");
+      const openExModal = () => {
+        exModal.classList.remove("hidden");
+        exModal.classList.add("flex");
+      };
+      const closeExModal = () => {
+        exModal.classList.add("hidden");
+        exModal.classList.remove("flex");
+      };
+      document.getElementById("btn-open-custom-ex").addEventListener("click", openExModal);
+      document.getElementById("close-ex-modal").addEventListener("click", closeExModal);
+      document.getElementById("btn-submit-custom-ex").addEventListener("click", () => {
+        const nameZh = document.getElementById("ce-name-zh").value.trim();
+        const nameEn = document.getElementById("ce-name-en").value.trim() || "Custom Exercise";
+        const setsCount = Math.max(1, Number(document.getElementById("ce-sets").value) || 3);
+        const reps = Math.max(1, Number(document.getElementById("ce-reps").value) || 12);
+        if (!nameZh) {
+          showToast("请输入动作名称", "amber");
+          return;
+        }
+        const log = getDayLog(selectedDate);
+        log.strength.exercises.push({
+          id: "cx_" + Date.now(),
+          nameZh,
+          nameEn,
+          sets: makeDefaultSets(setsCount, 15, reps),
+        });
+        document.getElementById("ce-name-zh").value = "";
+        document.getElementById("ce-name-en").value = "";
+        closeExModal();
+        showToast(`已添加动作「${nameZh}」`, "sky");
+        saveDayLog();
+      });
+
+      // Seed 7-Day Demo Data Button (only fills empty past days, never overwrites existing weights)
+      document.getElementById("btn-seed-demo").addEventListener("click", () => {
+        const sampleWeights = [86.8, 86.5, 87.0, 86.3, 86.1, 86.4, 85.9];
+        for (let i = 6; i >= 0; i--) {
+          const dStr = shiftDateStr(selectedDate, -i);
+          const l = getDayLog(dStr);
+          if (l.weight === null) l.weight = sampleWeights[6 - i];
+          l.waterMl = 3000;
+          l.diet.meals.breakfast.logged = true;
+          l.diet.meals.lunch.logged = true;
+          l.diet.meals.dinner.logged = true;
+          if (i % 2 === 0) {
+            l.cardio.completed = true;
+            l.cardio.duration = 22;
+          }
+          if (l.strength.template !== "REST" && l.strength.exercises.length) {
+            l.strength.exercises.forEach((ex) => ex.sets.forEach((s) => (s.done = true)));
+            l.strength.completed = true;
+          }
+          saveDayLog(dStr);
+        }
+        showToast("已载入近 7 天复健趋势演示数据！");
+        renderProgressView();
+      });
+    }
+
+    // =========================================================================
+    // 8. BOOTSTRAP APPLICATION
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      bindEvents();
+      renderAll();
+      updateRestTimerUI();
+      initFirebase();
+    });
+  </script>
+</body>
+</html>
