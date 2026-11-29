@@ -708,50 +708,107 @@
 
     // Exact per-100g macro & fiber database calibrated for user's 2100 kcal 532 plan
     const INGREDIENT_DB = {
-      oats:         { nameZh: '干燕麦片', nameEn: 'Rolled Oats', unit: 'g', c: 66.0, p: 13.0, f: 7.0, fiber: 10.6 },
-      skimMilk:     { nameZh: '脱脂牛奶', nameEn: 'Skim Milk', unit: 'ml', c: 5.0, p: 3.4, f: 0.1, fiber: 0.0 },
-      wholeEggs:    { nameZh: '全蛋 (3个≈165g)', nameEn: 'Whole Eggs', unit: 'g', c: 1.1, p: 11.8, f: 9.6, fiber: 0.0 },
-      rawRice:      { nameZh: '生大米', nameEn: 'Raw White Rice', unit: 'g', c: 79.0, p: 7.0, f: 0.6, fiber: 0.8 },
-      cunlvChicken: { nameZh: '村驴腌制生鸡胸肉', nameEn: 'Cunlv Chicken (Raw)', unit: 'g', c: 7.38, p: 22.5, f: 1.5, fiber: 0.0 },
-      braisedBeef:  { nameZh: '清炖瘦牛肉 (生重)', nameEn: 'Braised Lean Beef (Raw)', unit: 'g', c: 0.0, p: 21.0, f: 3.5, fiber: 0.0 },
-      firmTofu:     { nameZh: '北豆腐 / 老豆腐', nameEn: 'Firm Tofu', unit: 'g', c: 2.0, p: 12.2, f: 4.8, fiber: 0.8 },
-      cabbage:      { nameZh: '圆白菜 (净重)', nameEn: 'Green Cabbage', unit: 'g', c: 3.5, p: 2.0, f: 0.2, fiber: 2.3 },
-      cookingOil:   { nameZh: '食用油', nameEn: 'Cooking Oil', unit: 'g', c: 0.0, p: 0.0, f: 100.0, fiber: 0.0 },
+      oats:           { nameZh: '干燕麦片', nameEn: 'Rolled Oats', unit: 'g', c: 66.0, p: 13.0, f: 7.0, fiber: 10.6 },
+      skimMilk:       { nameZh: '脱脂牛奶', nameEn: 'Skim Milk', unit: 'ml', c: 5.0, p: 3.4, f: 0.1, fiber: 0.0 },
+      wholeEggs:      { nameZh: '全蛋 (3个≈165g)', nameEn: 'Whole Eggs', unit: 'g', c: 1.1, p: 11.8, f: 9.6, fiber: 0.0 },
+      rawRice:        { nameZh: '生大米', nameEn: 'Raw White Rice', unit: 'g', c: 79.0, p: 7.0, f: 0.6, fiber: 0.8 },
+      colesBrownRice: { nameZh: 'Coles 糙米 (生重)', nameEn: 'Coles Brown Rice (Raw)', unit: 'g', c: 69.1, p: 7.9, f: 3.1, fiber: 3.5 },
+      cunlvChicken:   { nameZh: '村驴腌制生鸡胸肉', nameEn: 'Cunlv Chicken (Raw)', unit: 'g', c: 7.38, p: 22.5, f: 1.5, fiber: 0.0 },
+      braisedBeef:    { nameZh: '清炖瘦牛肉 (生重)', nameEn: 'Braised Lean Beef (Raw)', unit: 'g', c: 0.0, p: 21.0, f: 3.5, fiber: 0.0 },
+      firmTofu:       { nameZh: '北豆腐 / 老豆腐', nameEn: 'Firm Tofu', unit: 'g', c: 2.0, p: 12.2, f: 4.8, fiber: 0.8 },
+      cabbage:        { nameZh: '圆白菜 (净重)', nameEn: 'Green Cabbage', unit: 'g', c: 3.5, p: 2.0, f: 0.2, fiber: 2.3 },
+      cookingOil:     { nameZh: '食用油', nameEn: 'Cooking Oil', unit: 'g', c: 0.0, p: 0.0, f: 100.0, fiber: 0.0 },
     };
 
-    // Calibrated lunch/dinner protein options keeping daily calories ~2100 kcal (Cunlv unchanged!)
+    const CARB_OPTIONS = {
+      white: { label: '精白米', riceKey: 'rawRice' },
+      brown: { label: 'Coles 糙米 (纤维+)', riceKey: 'colesBrownRice' },
+    };
+
+    // Calibrated lunch/dinner protein + carb combos keeping daily calories ~2100 kcal (Cunlv + white rice unchanged!)
     const PROTEIN_OPTIONS = {
       cunlv: {
         label: '村驴鸡胸肉',
-        hint: '原版配方不变：生米 95g (已扣淀粉) + 村驴生鸡胸 200g + 圆白菜 250g + 油 9g',
-        items: () => [
-          { key: 'rawRice', grams: 95 },
-          { key: 'cunlvChicken', grams: 200 },
-          { key: 'cabbage', grams: 250 },
-          { key: 'cookingOil', grams: 9 },
-        ],
+        combos: {
+          white: {
+            hint: '原版配方不变：生白米 95g (已扣淀粉) + 村驴生鸡胸 200g + 圆白菜 250g + 油 9g',
+            items: () => [
+              { key: 'rawRice', grams: 95 },
+              { key: 'cunlvChicken', grams: 200 },
+              { key: 'cabbage', grams: 250 },
+              { key: 'cookingOil', grams: 9 },
+            ],
+          },
+          brown: {
+            hint: 'Coles 糙米校准：生糙米 100g + 村驴生鸡胸 200g + 圆白菜 250g + 油 7g（全天纤维直接达标 ~26g）',
+            items: () => [
+              { key: 'colesBrownRice', grams: 100 },
+              { key: 'cunlvChicken', grams: 200 },
+              { key: 'cabbage', grams: 250 },
+              { key: 'cookingOil', grams: 7 },
+            ],
+          },
+        },
       },
       beef: {
         label: '清炖瘦牛肉',
-        hint: '自动等量校准：无腌料淀粉，生米回调 115g + 瘦牛肉(生重) 215g + 圆白菜 250g + 油 5g',
-        items: () => [
-          { key: 'rawRice', grams: 115 },
-          { key: 'braisedBeef', grams: 215 },
-          { key: 'cabbage', grams: 250 },
-          { key: 'cookingOil', grams: 5 },
-        ],
+        combos: {
+          white: {
+            hint: '自动等量校准：无腌料淀粉，生白米 115g + 瘦牛肉(生重) 215g + 圆白菜 250g + 油 5g',
+            items: () => [
+              { key: 'rawRice', grams: 115 },
+              { key: 'braisedBeef', grams: 215 },
+              { key: 'cabbage', grams: 250 },
+              { key: 'cookingOil', grams: 5 },
+            ],
+          },
+          brown: {
+            hint: 'Coles 糙米校准：生糙米 125g + 瘦牛肉(生重) 210g + 圆白菜 250g + 油 2g（抵消糙米脂肪）',
+            items: () => [
+              { key: 'colesBrownRice', grams: 125 },
+              { key: 'braisedBeef', grams: 210 },
+              { key: 'cabbage', grams: 250 },
+              { key: 'cookingOil', grams: 2 },
+            ],
+          },
+        },
       },
       tofu: {
         label: '北豆腐',
-        hint: '自动等量校准：生米 105g + 北豆腐 320g + 圆白菜 250g + 少油 2g（额外补纤维）',
-        items: () => [
-          { key: 'rawRice', grams: 105 },
-          { key: 'firmTofu', grams: 320 },
-          { key: 'cabbage', grams: 250 },
-          { key: 'cookingOil', grams: 2 },
-        ],
+        combos: {
+          white: {
+            hint: '自动等量校准：生白米 105g + 北豆腐 320g + 圆白菜 250g + 少油 2g',
+            items: () => [
+              { key: 'rawRice', grams: 105 },
+              { key: 'firmTofu', grams: 320 },
+              { key: 'cabbage', grams: 250 },
+              { key: 'cookingOil', grams: 2 },
+            ],
+          },
+          brown: {
+            hint: 'Coles 糙米校准：生糙米 115g + 北豆腐 300g + 圆白菜 250g + 无油水煮/炖（高纤维）',
+            items: () => [
+              { key: 'colesBrownRice', grams: 115 },
+              { key: 'firmTofu', grams: 300 },
+              { key: 'cabbage', grams: 250 },
+              { key: 'cookingOil', grams: 0 },
+            ],
+          },
+        },
       },
     };
+
+    function getMealItemsForCombo(proteinType = 'cunlv', carbType = 'white') {
+      const pOpt = PROTEIN_OPTIONS[proteinType] || PROTEIN_OPTIONS.cunlv;
+      const combo = pOpt.combos[carbType] || pOpt.combos.white;
+      return combo.items();
+    }
+
+    function getMealComboHint(proteinType = 'cunlv', carbType = 'white') {
+      const pOpt = PROTEIN_OPTIONS[proteinType] || PROTEIN_OPTIONS.cunlv;
+      const combo = pOpt.combos[carbType] || pOpt.combos.white;
+      return combo.hint;
+    }
 
     // Quick add extras / fiber boosters
     const EXTRA_PRESETS = {
@@ -923,15 +980,17 @@
             titleZh: '午餐 · 下午力量练前供能',
             titleEn: 'Lunch (Pre-Workout)',
             proteinType: 'cunlv',
+            carbType: 'white',
             logged: false,
-            items: PROTEIN_OPTIONS.cunlv.items(),
+            items: getMealItemsForCombo('cunlv', 'white'),
           },
           dinner: {
             titleZh: '晚餐 · 练后高蛋白恢复',
             titleEn: 'Dinner (Post-Workout)',
             proteinType: 'cunlv',
+            carbType: 'white',
             logged: false,
-            items: PROTEIN_OPTIONS.cunlv.items(),
+            items: getMealItemsForCombo('cunlv', 'white'),
           },
         },
         extras: [],
@@ -1566,6 +1625,7 @@
         const mm = calcMealMacros(meal);
         const hasProteinSwitch = mk === 'lunch' || mk === 'dinner';
         const pType = meal.proteinType || 'cunlv';
+        const cType = meal.carbType || 'white';
 
         return `
           <div class="bg-slate-900/90 border ${meal.logged ? 'border-emerald-500/40' : 'border-slate-800'} rounded-2xl p-5 space-y-3.5 transition">
@@ -1583,7 +1643,7 @@
             </div>
 
             ${hasProteinSwitch ? `
-              <div class="space-y-1.5">
+              <div class="space-y-2">
                 <div class="grid grid-cols-3 gap-2">
                   ${['cunlv', 'beef', 'tofu'].map((pt) => {
                     const active = pt === pType;
@@ -1594,7 +1654,17 @@
                     `;
                   }).join('')}
                 </div>
-                <p class="text-[11px] text-slate-400 px-1">${PROTEIN_OPTIONS[pType].hint}</p>
+                <div class="grid grid-cols-2 gap-2">
+                  ${['white', 'brown'].map((ct) => {
+                    const active = ct === cType;
+                    return `
+                      <button data-meal-key="${mk}" data-carb-type="${ct}" class="btn-switch-carb py-1.5 px-2 rounded-xl border text-xs font-bold transition ${active ? 'bg-sky-500/20 border-sky-400 text-sky-300' : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200'}">
+                        主食：${CARB_OPTIONS[ct].label}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+                <p class="text-[11px] text-slate-400 px-1">${getMealComboHint(pType, cType)}</p>
               </div>
             ` : ''}
 
@@ -1974,11 +2044,29 @@
           const pt = protBtn.dataset.proteinType;
           const meal = getDayLog().meals[mk];
           if (meal && PROTEIN_OPTIONS[pt]) {
+            const ct = meal.carbType || 'white';
             meal.proteinType = pt;
-            meal.items = PROTEIN_OPTIONS[pt].items();
+            meal.items = getMealItemsForCombo(pt, ct);
             saveAllLogs();
             renderAll();
-            showToast(`已切换为 ${PROTEIN_OPTIONS[pt].label}（自动等量校准）`, 'sky');
+            showToast(`已切换为 ${PROTEIN_OPTIONS[pt].label} + ${CARB_OPTIONS[ct].label}（自动校准）`, 'sky');
+          }
+          return;
+        }
+
+        // Diet: Switch carb option (White Rice / Coles Brown Rice)
+        const carbBtn = e.target.closest('.btn-switch-carb');
+        if (carbBtn) {
+          const mk = carbBtn.dataset.mealKey;
+          const ct = carbBtn.dataset.carbType;
+          const meal = getDayLog().meals[mk];
+          if (meal && CARB_OPTIONS[ct]) {
+            const pt = meal.proteinType || 'cunlv';
+            meal.carbType = ct;
+            meal.items = getMealItemsForCombo(pt, ct);
+            saveAllLogs();
+            renderAll();
+            showToast(`主食已切换为 ${CARB_OPTIONS[ct].label}（已自动校准克重与用油）`, 'sky');
           }
           return;
         }
@@ -2214,10 +2302,12 @@
           log.meals.dinner.logged = true;
           if (i % 3 === 1) {
             log.meals.dinner.proteinType = 'beef';
-            log.meals.dinner.items = PROTEIN_OPTIONS.beef.items();
+            log.meals.dinner.items = getMealItemsForCombo('beef', 'brown');
+            log.meals.dinner.carbType = 'brown';
           } else if (i % 3 === 2) {
             log.meals.dinner.proteinType = 'tofu';
-            log.meals.dinner.items = PROTEIN_OPTIONS.tofu.items();
+            log.meals.dinner.items = getMealItemsForCombo('tofu', 'white');
+            log.meals.dinner.carbType = 'white';
           }
           allLogs[d] = log;
         }
