@@ -722,7 +722,8 @@
 
     const CARB_OPTIONS = {
       white: { label: '精白米', riceKey: 'rawRice' },
-      brown: { label: 'Coles 糙米 (纤维+)', riceKey: 'colesBrownRice' },
+      mix:   { label: '白+糙混煮 (推荐)', riceKey: 'mix' },
+      brown: { label: '纯 Coles 糙米', riceKey: 'colesBrownRice' },
     };
 
     // Calibrated lunch/dinner protein + carb combos keeping daily calories ~2100 kcal (Cunlv + white rice unchanged!)
@@ -739,8 +740,18 @@
               { key: 'cookingOil', grams: 9 },
             ],
           },
+          mix: {
+            hint: '2/3白米+1/3糙米混煮：生白米 65g + Coles糙米 35g + 村驴生鸡胸 200g + 圆白菜 250g + 油 8g（口感香软）',
+            items: () => [
+              { key: 'rawRice', grams: 65 },
+              { key: 'colesBrownRice', grams: 35 },
+              { key: 'cunlvChicken', grams: 200 },
+              { key: 'cabbage', grams: 250 },
+              { key: 'cookingOil', grams: 8 },
+            ],
+          },
           brown: {
-            hint: 'Coles 糙米校准：生糙米 100g + 村驴生鸡胸 200g + 圆白菜 250g + 油 7g（全天纤维直接达标 ~26g）',
+            hint: '纯 Coles 糙米校准：生糙米 100g + 村驴生鸡胸 200g + 圆白菜 250g + 油 7g（全天纤维直接达标 ~26g）',
             items: () => [
               { key: 'colesBrownRice', grams: 100 },
               { key: 'cunlvChicken', grams: 200 },
@@ -762,8 +773,18 @@
               { key: 'cookingOil', grams: 5 },
             ],
           },
+          mix: {
+            hint: '白+糙混煮校准：生白米 75g + Coles糙米 45g + 瘦牛肉(生重) 215g + 圆白菜 250g + 油 4g',
+            items: () => [
+              { key: 'rawRice', grams: 75 },
+              { key: 'colesBrownRice', grams: 45 },
+              { key: 'braisedBeef', grams: 215 },
+              { key: 'cabbage', grams: 250 },
+              { key: 'cookingOil', grams: 4 },
+            ],
+          },
           brown: {
-            hint: 'Coles 糙米校准：生糙米 125g + 瘦牛肉(生重) 210g + 圆白菜 250g + 油 2g（抵消糙米脂肪）',
+            hint: '纯 Coles 糙米校准：生糙米 125g + 瘦牛肉(生重) 210g + 圆白菜 250g + 油 2g（抵消糙米脂肪）',
             items: () => [
               { key: 'colesBrownRice', grams: 125 },
               { key: 'braisedBeef', grams: 210 },
@@ -785,8 +806,18 @@
               { key: 'cookingOil', grams: 2 },
             ],
           },
+          mix: {
+            hint: '白+糙混煮校准：生白米 70g + Coles糙米 40g + 北豆腐 310g + 圆白菜 250g + 少油 1g',
+            items: () => [
+              { key: 'rawRice', grams: 70 },
+              { key: 'colesBrownRice', grams: 40 },
+              { key: 'firmTofu', grams: 310 },
+              { key: 'cabbage', grams: 250 },
+              { key: 'cookingOil', grams: 1 },
+            ],
+          },
           brown: {
-            hint: 'Coles 糙米校准：生糙米 115g + 北豆腐 300g + 圆白菜 250g + 无油水煮/炖（高纤维）',
+            hint: '纯 Coles 糙米校准：生糙米 115g + 北豆腐 300g + 圆白菜 250g + 无油水煮/炖（高纤维）',
             items: () => [
               { key: 'colesBrownRice', grams: 115 },
               { key: 'firmTofu', grams: 300 },
@@ -1654,12 +1685,12 @@
                     `;
                   }).join('')}
                 </div>
-                <div class="grid grid-cols-2 gap-2">
-                  ${['white', 'brown'].map((ct) => {
+                <div class="grid grid-cols-3 gap-2">
+                  ${['white', 'mix', 'brown'].map((ct) => {
                     const active = ct === cType;
                     return `
                       <button data-meal-key="${mk}" data-carb-type="${ct}" class="btn-switch-carb py-1.5 px-2 rounded-xl border text-xs font-bold transition ${active ? 'bg-sky-500/20 border-sky-400 text-sky-300' : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200'}">
-                        主食：${CARB_OPTIONS[ct].label}
+                        ${CARB_OPTIONS[ct].label}
                       </button>
                     `;
                   }).join('')}
